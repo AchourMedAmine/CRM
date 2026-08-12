@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import ChannelIcon from '../components/ChannelIcon';
 import ScoreBadge from '../components/ScoreBadge';
-import { pipelineLeads, getBroker, type PipelineStage } from '../data/mockData';
+import { pipelineLeads, brokers, getBroker, type PipelineStage } from '../data/mockData';
 import { useAuth } from '../context/AuthContext';
 
 const stages: PipelineStage[] = ['New', 'Qualified', 'Meeting Booked', 'Viewing Done', 'Offer', 'Closed Won', 'Closed Lost'];
@@ -14,16 +14,34 @@ const stageColors: Record<string, string> = {
 
 export default function PipelinePage() {
   const { user } = useAuth();
-  
+  const isAdmin = user?.role === 'admin';
+  const [brokerFilter, setBrokerFilter] = useState<'All' | string>('All');
+
   const myLeads = useMemo(() => {
-    if (user?.role === 'admin') return pipelineLeads;
-    return pipelineLeads.filter(l => l.brokerId === user?.id);
-  }, [user]);
+    if (!isAdmin) return pipelineLeads.filter(l => l.brokerId === user?.id);
+    if (brokerFilter === 'All') return pipelineLeads;
+    return pipelineLeads.filter(l => l.brokerId === brokerFilter);
+  }, [isAdmin, brokerFilter, user]);
 
   return (
     <>
       <h1 className="page-title">Pipeline</h1>
-      <p className="page-subtitle">Drag leads across stages — from first contact to closed deal</p>
+      <p className="page-subtitle">
+        {isAdmin
+          ? `${myLeads.length} leads across the whole team — from first contact to closed deal.`
+          : `Your ${myLeads.length} leads — from first contact to closed deal.`}
+      </p>
+      {isAdmin && (
+        <div className="filter-row">
+          <span className="filter-label">Broker:</span>
+          <button className={`inbox-filter-btn ${brokerFilter === 'All' ? 'active' : ''}`} onClick={() => setBrokerFilter('All')}>All brokers</button>
+          {brokers.map((b) => (
+            <button key={b.id} className={`inbox-filter-btn ${brokerFilter === b.id ? 'active' : ''}`} onClick={() => setBrokerFilter(b.id)}>
+              {b.name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="pipeline-board">
         {stages.map((stage) => {
           const leads = myLeads.filter((l) => l.stage === stage);
@@ -47,7 +65,12 @@ export default function PipelinePage() {
                       <span className="pipeline-card-value">{lead.value}</span>
                       {lead.daysInStage > 0 && <span className="pipeline-card-days">{lead.daysInStage}d in stage</span>}
                     </div>
-                    {broker && <div className="pipeline-card-broker">{broker.name}</div>}
+                    {isAdmin && broker && (
+                      <div className="pipeline-card-broker">
+                        <img src={broker.avatar} alt="" className="pipeline-card-broker-avatar" />
+                        {broker.name}
+                      </div>
+                    )}
                   </div>
                 );
               })}

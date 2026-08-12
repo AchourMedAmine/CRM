@@ -107,8 +107,12 @@ a{color:inherit;text-decoration:none}
 .listings-table tr:last-child td{border-bottom:none}
 .listings-table tr:hover td{background:rgba(255,255,255,0.02)}
 
+.broker-cell{display:flex;align-items:center;gap:10px}
+.broker-cell-avatar{width:30px;height:30px;border-radius:50%;background:var(--bg-surface);object-fit:cover;flex-shrink:0}
+.broker-cell-sectors{font-size:.72rem;color:var(--text-muted)}
+
 /* Inbox layout */
-.inbox-layout{display:grid;grid-template-columns:340px minmax(0,1fr) 320px;gap:0;height:calc(100vh - 100px);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--bg-card)}
+.inbox-layout{display:grid;grid-template-columns:340px minmax(0,1fr) 320px;gap:0;height:calc(100vh - 170px);min-height:520px;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--bg-card)}
 .inbox-list{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
 .inbox-list-header{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
 .inbox-list-header h3{font-size:1rem;font-weight:700}
@@ -125,6 +129,12 @@ a{color:inherit;text-decoration:none}
 .inbox-conv-preview{font-size:.82rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .inbox-conv-tags{display:flex;gap:6px;align-items:center;margin-top:2px}
 .inbox-unread-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.inbox-list-count{font-size:.72rem;font-weight:600;color:var(--text-muted);background:var(--bg-surface);padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
+.inbox-conv-broker{display:flex;align-items:center;gap:6px;margin-top:4px;padding-top:8px;border-top:1px solid var(--border);font-size:.75rem;color:var(--text-muted)}
+.inbox-conv-broker-avatar{width:18px;height:18px;border-radius:50%;background:var(--bg-surface);object-fit:cover;flex-shrink:0}
+.inbox-empty{padding:24px 14px;text-align:center;font-size:.85rem;color:var(--text-muted)}
+.inbox-thread-broker{display:inline-flex;align-items:center;gap:6px}
+.inbox-thread-broker img{width:18px;height:18px;border-radius:50%;background:var(--bg-surface);object-fit:cover}
 
 /* Inbox thread */
 .inbox-thread{display:flex;flex-direction:column;overflow:hidden}
@@ -184,7 +194,8 @@ a{color:inherit;text-decoration:none}
 .pipeline-card-value{font-size:.82rem;font-weight:600;color:var(--accent-light)}
 .pipeline-card-days{font-size:.72rem;color:var(--text-muted)}
 .pipeline-card-tags{display:flex;gap:6px;align-items:center}
-.pipeline-card-broker{font-size:.75rem;color:var(--text-muted)}
+.pipeline-card-broker{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--text-muted);padding-top:8px;border-top:1px solid var(--border)}
+.pipeline-card-broker-avatar{width:18px;height:18px;border-radius:50%;background:var(--bg-surface);object-fit:cover;flex-shrink:0}
 .pipeline-filters{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
 
 /* Contacts table */
@@ -202,6 +213,8 @@ a{color:inherit;text-decoration:none}
 .contact-email{font-size:.78rem;color:var(--text-muted)}
 .channels-cell{display:flex;gap:6px}
 .merge-indicator{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:99px;font-size:.7rem;font-weight:600;background:rgba(34,197,94,0.1);color:var(--green)}
+.contact-broker-cell{display:flex;align-items:center;gap:8px;font-size:.85rem;white-space:nowrap}
+.contact-broker-avatar{width:24px;height:24px;border-radius:50%;background:var(--bg-surface);object-fit:cover;flex-shrink:0}
 
 /* Listings grid */
 .listings-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}

@@ -8,44 +8,10 @@ import { useAuth } from '../context/AuthContext';
 import {
   conversations, categoryActions,
   getContact, getBroker, getListing,
-  type Channel, type Conversation, type Message,
+  type Channel, type Conversation, type Message, type ScriptStep,
 } from '../data/mockData';
 
 const channelFilters: ('All' | Channel)[] = ['All', 'WhatsApp', 'Instagram', 'Email', 'Web'];
-
-// Scripted flows: customer messages first, then agent replies
-const chatScripts: Record<string, { client: string; agent: string }[]> = {
-  'conv-1': [
-    { client: "Hi, is the salon in Dubai Marina still available? My budget is around AED 600K.", agent: "Hi Amina! Yes, the salon is still available at AED 595,000. The lease has 3 years remaining and it can be transferred. Would you like to schedule a viewing?" },
-    { client: "Yes please! Can we do it tomorrow afternoon?", agent: "Of course! I have slots at 2:00 PM, 3:30 PM, or 5:00 PM tomorrow. Which works best for you?" },
-    { client: "3:30 PM sounds perfect. Is there parking nearby?", agent: "Great, 3:30 PM is confirmed! Yes, there's valet parking at the building. I'll send you the exact location and a reminder tomorrow morning. See you then!" },
-  ],
-  'conv-2': [
-    { client: "I saw your post about franchise opportunities. I want something low-investment and scalable.", agent: "Hi Adam! The Bubble Tea franchise starts at AED 450,000 for a single unit. It includes full training, branding, and supply chain setup. Would you like to see the full franchise prospectus?" },
-    { client: "Yes that would be great. Do you have anything in the AED 200-300K range too?", agent: "Absolutely! We have a cloud kitchen franchise at AED 220K and a juice bar concept at AED 280K. Both are scalable with low overhead. Shall I send the brochures to your email?" },
-    { client: "Yes please, send them to adam@maktoum.ae. Can we also set up a call this week?", agent: "Brochures on the way! I've booked a call with Rana, our franchise specialist, for Wednesday at 11:00 AM. I'll send a calendar invite shortly." },
-  ],
-  'conv-3': [
-    { client: "We want to sell our dermatology clinic in Abu Dhabi. Revenue is AED 2.4M a year. We need to close within 3 months.", agent: "Dr. Faisal, thank you for reaching out. A clinic with AED 2.4M revenue is a strong listing. Nadia, our healthcare specialist, can handle the valuation. Can we schedule a meeting this week?" },
-    { client: "I can do Thursday morning. Should I bring the documents?", agent: "Thursday works perfectly. Yes please — bring the financials, DHA licence, lease agreement, and equipment list. Nadia will prepare a preliminary valuation within 48 hours." },
-    { client: "Excellent. Just to be clear — we need full confidentiality. Our staff doesn't know yet.", agent: "Absolutely understood. We handle every seller engagement under strict NDA. She'll send you the NDA before the meeting so it's signed beforehand. Your staff will not be contacted." },
-  ],
-  'conv-4': [
-    { client: "What is the package price for listing #1187? Is the coffee shop still available?", agent: "Hi Laila! The coffee shop near Jumeirah (listing #1187) is listed at AED 280,000. Monthly revenue is around AED 60,000. Would you like to know more or schedule a visit?" },
-    { client: "What's the monthly rent and how long is the lease?", agent: "The monthly rent is AED 18,000 with 2 years remaining and an option to renew. The landlord has been very cooperative. Would you like to see the full P&L breakdown?" },
-    { client: "Yes, and can you tell me why the owner is selling?", agent: "The owner is relocating abroad — not a distress sale. The business is profitable and includes all equipment, the brand, and 12K Instagram followers. Want to schedule a viewing?" },
-  ],
-  'conv-5': [
-    { client: "I'm interested in the Italian restaurant in DIFC. Budget is AED 1.2M. Can we schedule a viewing?", agent: "Hi Omar! Great choice. The restaurant is available at AED 1.1M with AED 3.8M revenue and 4 years on the lease. I have slots at 10:00 AM, 2:00 PM, or 4:30 PM on Thursday. I'd recommend 2:00 PM so you can see the lunch service." },
-    { client: "2:00 PM Thursday it is. Will the current owner be there?", agent: "Yes, the owner will walk you through the operations. He's open to a transition period. Also, the restaurant has a full liquor licence included in the sale." },
-    { client: "That's a big plus. Quick question — is the AED 1.1M price negotiable?", agent: "That's something best discussed directly with the owner during the viewing. I want to make sure you have all the facts first. I'm looping in Sophie for next steps on this." },
-  ],
-  'conv-6': [
-    { client: "Hi! I'm looking at barbershops in Dubai. How much is the one in JLT?", agent: "Hi Sarah! The JLT barbershop is listed at AED 180,000. It has 1.5 years left on the lease, rent is AED 8,500/month, and the 3-chair setup serves 25-30 clients daily." },
-    { client: "That's not bad. What's included in the AED 180K price?", agent: "Everything — 3 hydraulic chairs, washing stations, POS system, the shop fitout, trade licence, client database, and the Instagram page (3.2K followers)." },
-    { client: "Interesting. I'd want to visit and see the foot traffic. Can we arrange something this weekend?", agent: "Of course! I can arrange Saturday at 11:00 AM — that's when foot traffic peaks in JLT. Should I confirm that slot?" },
-  ],
-};
 
 function getNow() {
   return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -92,19 +58,19 @@ export default function WorkspacePage() {
   const listing = contact ? getListing(contact.listingId) : undefined;
   const messages = selected ? localMessages[selected.id] ?? selected.messages : [];
   const currentIdx = selected ? scriptIndex[selected.id] ?? 0 : 0;
-  const script = selected ? chatScripts[selected.id] : undefined;
+  const script = selected?.script;
   const hasMore = !!script && currentIdx < script.length;
 
   const getDraft = (conv: Conversation) => {
     if (draftTexts[conv.id] !== undefined) return draftTexts[conv.id];
-    const s = chatScripts[conv.id];
+    const s = conv.script;
     const idx = scriptIndex[conv.id] ?? 0;
     if (s && idx < s.length) return s[idx].agent;
     return 'All messages sent';
   };
 
   // Play a single round: client types → client sends → agent types → agent replies
-  const playOneRound = (convId: string, scriptArr: { client: string; agent: string }[], idx: number): Promise<number> => {
+  const playOneRound = (convId: string, scriptArr: ScriptStep[], idx: number): Promise<number> => {
     return new Promise((resolve) => {
       const step = scriptArr[idx];
       // Client typing first
@@ -150,7 +116,7 @@ export default function WorkspacePage() {
   const handleLiveDemo = async () => {
     if (!selected || liveRunning) return;
     const convId = selected.id;
-    const scriptArr = chatScripts[convId];
+    const scriptArr = selected.script;
     if (!scriptArr) return;
 
     liveAbortRef.current = false;

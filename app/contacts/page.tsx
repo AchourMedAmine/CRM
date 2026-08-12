@@ -9,11 +9,12 @@ import { useAuth } from '../context/AuthContext';
 export default function ContactsPage() {
   const { user } = useAuth();
   const [search, setSearch] = useState('');
-  
+  const isAdmin = user?.role === 'admin';
+
   const myContacts = useMemo(() => {
-    if (user?.role === 'admin') return contacts;
+    if (isAdmin) return contacts;
     return contacts.filter(c => c.brokerId === user?.id);
-  }, [user]);
+  }, [isAdmin, user]);
 
   const filtered = myContacts.filter((c) =>
     c.name.toLowerCase().includes(search.toLowerCase())
@@ -22,10 +23,18 @@ export default function ContactsPage() {
   return (
     <>
       <h1 className="page-title">Contacts</h1>
-      <p className="page-subtitle">Unified contact records with identity resolution across channels</p>
+      <p className="page-subtitle">
+        {isAdmin
+          ? 'Every contact in the CRM, with the broker each one is assigned to.'
+          : 'The contacts assigned to you, unified across channels.'}
+      </p>
       <div className="contacts-grid">
         <div className="contacts-header">
-          <span style={{ fontSize: '.88rem', color: '#9CA3AF' }}>{contacts.length} contacts</span>
+          <span style={{ fontSize: '.88rem', color: '#9CA3AF' }}>
+            {filtered.length === myContacts.length
+              ? `${myContacts.length} contacts`
+              : `${filtered.length} of ${myContacts.length} contacts`}
+          </span>
           <input
             className="contacts-search"
             placeholder="Search contacts..."
@@ -40,7 +49,7 @@ export default function ContactsPage() {
               <th>Channels</th>
               <th>Category</th>
               <th>Score</th>
-              <th>Broker</th>
+              {isAdmin && <th>Broker</th>}
               <th>Listing</th>
               <th>Conversations</th>
             </tr>
@@ -68,7 +77,14 @@ export default function ContactsPage() {
                   </td>
                   <td style={{ fontSize: '.85rem' }}>{c.category}</td>
                   <td><ScoreBadge score={c.score} /></td>
-                  <td style={{ fontSize: '.85rem' }}>{broker?.name}</td>
+                  {isAdmin && (
+                    <td>
+                      <div className="contact-broker-cell">
+                        {broker && <img src={broker.avatar} alt="" className="contact-broker-avatar" />}
+                        <span>{broker?.name}</span>
+                      </div>
+                    </td>
+                  )}
                   <td style={{ fontSize: '.85rem', color: '#9CA3AF' }}>{listing?.title}</td>
                   <td style={{ textAlign: 'center' }}>{c.totalConversations}</td>
                 </tr>

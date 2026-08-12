@@ -1,6 +1,6 @@
 'use client';
 
-import { brokers } from '../data/mockData';
+import { brokers, getBrokerStats } from '../data/mockData';
 
 const modeStyles: Record<string, { bg: string; text: string; dot: string; label: string }> = {
   draft: { bg: 'rgba(245,158,11,0.15)', text: '#FBBF24', dot: '#F59E0B', label: 'Draft Mode' },
@@ -16,6 +16,7 @@ export default function BrokersPage() {
       <div className="brokers-grid">
         {brokers.map((b) => {
           const mode = modeStyles[b.aiMode];
+          const stats = getBrokerStats(b.id);
           return (
             <div key={b.id} className="broker-card">
               <div className="broker-header">
@@ -28,11 +29,14 @@ export default function BrokersPage() {
                 </div>
               </div>
               <div className="broker-stats">
-                <div className="broker-stat"><span className="value">{b.activeLeads}</span><span className="label">Active Leads</span></div>
-                <div className="broker-stat"><span className="value">{b.meetingsToday}</span><span className="label">Meetings</span></div>
-                <div className="broker-stat"><span className="value">{b.closedDeals}</span><span className="label">Deals Closed</span></div>
+                <div className="broker-stat"><span className="value">{stats.activeLeads}</span><span className="label">Open Leads</span></div>
+                <div className="broker-stat"><span className="value">{stats.conversations}</span><span className="label">Conversations</span></div>
+                <div className="broker-stat"><span className="value">{stats.contacts}</span><span className="label">Contacts</span></div>
               </div>
               <div className="broker-details">
+                <div className="broker-detail-row"><span className="label">Open pipeline</span><span className="value">{stats.pipelineValue}</span></div>
+                <div className="broker-detail-row"><span className="label">Meetings today</span><span className="value">{b.meetingsToday}</span></div>
+                <div className="broker-detail-row"><span className="label">Deals closed (all time)</span><span className="value">{b.closedDeals}</span></div>
                 <div className="broker-detail-row"><span className="label">Languages</span><span className="value">{b.languages.join(', ')}</span></div>
                 <div className="broker-detail-row">
                   <span className="label">AI Mode</span>

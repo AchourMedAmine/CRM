@@ -9,7 +9,7 @@ import ChannelIcon from './components/ChannelIcon';
 import { useAuth } from './context/AuthContext';
 import {
   dashboardKPIs, channelDistribution, scoreDistribution,
-  activityFeed, listings, pipelineLeads, type Score, type Channel,
+  activityFeed, listings, brokers, getBrokerStats, type Score,
 } from './data/mockData';
 
 const channelColors: Record<string, string> = {
@@ -29,8 +29,7 @@ export default function Dashboard() {
     }
   }, [user, router]);
 
-  const topListings = listings.slice(0, 5);
-  const recentDeals = pipelineLeads.filter((l) => l.stage === 'Closed Won' || l.stage === 'Offer');
+  const topListings = [...listings].sort((a, b) => b.enquiries - a.enquiries).slice(0, 5);
 
   if (user?.role === 'broker') return null; // Prevent flash
 
@@ -83,13 +82,44 @@ export default function Dashboard() {
         </div>
 
         <div className="card">
+          <h3 className="card-title">Workload by Broker</h3>
+          <table className="listings-table">
+            <thead>
+              <tr><th>Broker</th><th>Inbox</th><th>Contacts</th><th>Open leads</th><th>Open pipeline</th></tr>
+            </thead>
+            <tbody>
+              {brokers.map((b) => {
+                const stats = getBrokerStats(b.id);
+                return (
+                  <tr key={b.id}>
+                    <td>
+                      <div className="broker-cell">
+                        <img src={b.avatar} alt="" className="broker-cell-avatar" />
+                        <div>
+                          <div style={{ fontWeight: 600 }}>{b.name}</div>
+                          <div className="broker-cell-sectors">{b.sectors.join(' · ')}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>{stats.conversations}</td>
+                    <td>{stats.contacts}</td>
+                    <td>{stats.activeLeads}</td>
+                    <td style={{ color: '#818CF8', fontWeight: 600 }}>{stats.pipelineValue}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="card">
           <h3 className="card-title">Top Listings by Enquiries</h3>
           <table className="listings-table">
             <thead>
               <tr><th>Listing</th><th>Enquiries</th><th>Conv %</th><th>Price</th></tr>
             </thead>
             <tbody>
-              {topListings.sort((a, b) => b.enquiries - a.enquiries).map((l) => (
+              {topListings.map((l) => (
                 <tr key={l.id}>
                   <td style={{ fontWeight: 600 }}>{l.title}</td>
                   <td>{l.enquiries}</td>
