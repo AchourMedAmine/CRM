@@ -2,10 +2,10 @@
 
 import { brokers } from '../data/mockData';
 
-const modeStyles: Record<string, { bg: string; text: string; label: string }> = {
-  draft: { bg: 'rgba(245,158,11,0.15)', text: '#FBBF24', label: '✏️ Draft Mode' },
-  auto: { bg: 'rgba(34,197,94,0.15)', text: '#4ADE80', label: '🤖 Auto Mode' },
-  human: { bg: 'rgba(99,102,241,0.15)', text: '#818CF8', label: '👤 Human Only' },
+const modeStyles: Record<string, { bg: string; text: string; dot: string; label: string }> = {
+  draft: { bg: 'rgba(245,158,11,0.15)', text: '#FBBF24', dot: '#F59E0B', label: 'Draft Mode' },
+  auto: { bg: 'rgba(34,197,94,0.15)', text: '#4ADE80', dot: '#22C55E', label: 'Auto Mode' },
+  human: { bg: 'rgba(99,102,241,0.15)', text: '#818CF8', dot: '#6366F1', label: 'Human Only' },
 };
 
 export default function BrokersPage() {
@@ -34,7 +34,13 @@ export default function BrokersPage() {
               </div>
               <div className="broker-details">
                 <div className="broker-detail-row"><span className="label">Languages</span><span className="value">{b.languages.join(', ')}</span></div>
-                <div className="broker-detail-row"><span className="label">AI Mode</span><span className="ai-mode-badge" style={{ background: mode.bg, color: mode.text }}>{mode.label}</span></div>
+                <div className="broker-detail-row">
+                  <span className="label">AI Mode</span>
+                  <span className="ai-mode-badge" style={{ background: mode.bg, color: mode.text }}>
+                    <span className="ai-mode-dot" style={{ background: mode.dot }} />
+                    {mode.label}
+                  </span>
+                </div>
                 <div className="broker-detail-row"><span className="label">Tone</span><span className="value">{b.tone}</span></div>
                 <div>
                   <div className="broker-detail-row"><span className="label">Tone Calibration</span><span className="value">{b.toneCalibration}%</span></div>

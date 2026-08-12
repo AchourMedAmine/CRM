@@ -1,11 +1,11 @@
 import { ActivityEvent } from '../data/mockData';
 
-const typeIcons: Record<string, { emoji: string; color: string }> = {
-  lead: { emoji: '👤', color: '#6366F1' },
-  message: { emoji: '💬', color: '#3B82F6' },
-  meeting: { emoji: '📅', color: '#10B981' },
-  escalation: { emoji: '⚠️', color: '#F59E0B' },
-  deal: { emoji: '🎉', color: '#22C55E' },
+const typeColors: Record<string, string> = {
+  lead: '#6366F1',
+  message: '#3B82F6',
+  meeting: '#10B981',
+  escalation: '#F59E0B',
+  deal: '#22C55E',
 };
 
 export default function ActivityFeed({ events }: { events: ActivityEvent[] }) {
@@ -14,7 +14,7 @@ export default function ActivityFeed({ events }: { events: ActivityEvent[] }) {
       <h3 className="activity-feed-title">Recent Activity</h3>
       <div className="activity-list">
         {events.map((event) => {
-          const { color } = typeIcons[event.type];
+          const color = typeColors[event.type] ?? '#6366F1';
           return (
             <div key={event.id} className="activity-item">
               <div className="activity-dot" style={{ background: color }} />

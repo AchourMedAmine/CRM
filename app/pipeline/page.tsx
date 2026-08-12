@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import ChannelIcon from '../components/ChannelIcon';
 import ScoreBadge from '../components/ScoreBadge';
-import { pipelineLeads, getBroker, type PipelineStage, type Channel } from '../data/mockData';
+import { pipelineLeads, getBroker, type PipelineStage } from '../data/mockData';
 import { useAuth } from '../context/AuthContext';
 
 const stages: PipelineStage[] = ['New', 'Qualified', 'Meeting Booked', 'Viewing Done', 'Offer', 'Closed Won', 'Closed Lost'];
@@ -47,7 +47,7 @@ export default function PipelinePage() {
                       <span className="pipeline-card-value">{lead.value}</span>
                       {lead.daysInStage > 0 && <span className="pipeline-card-days">{lead.daysInStage}d in stage</span>}
                     </div>
-                    {broker && <div style={{ fontSize: '.75rem', color: '#9CA3AF' }}>→ {broker.name}</div>}
+                    {broker && <div className="pipeline-card-broker">{broker.name}</div>}
                   </div>
                 );
               })}

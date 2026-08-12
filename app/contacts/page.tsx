@@ -63,7 +63,7 @@ export default function ContactsPage() {
                   <td>
                     <div className="channels-cell">
                       {c.channels.map((ch) => <ChannelIcon key={ch} channel={ch} size="sm" />)}
-                      {c.channels.length > 1 && <span className="merge-indicator">✓ Merged</span>}
+                      {c.channels.length > 1 && <span className="merge-indicator">Merged</span>}
                     </div>
                   </td>
                   <td style={{ fontSize: '.85rem' }}>{c.category}</td>

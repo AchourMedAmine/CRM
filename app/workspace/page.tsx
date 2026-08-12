@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import ChannelIcon from '../components/ChannelIcon';
 import ScoreBadge from '../components/ScoreBadge';
+import { useAuth } from '../context/AuthContext';
 import {
   conversations, categoryActions,
   getContact, getBroker, getListing,
@@ -16,7 +18,7 @@ const chatScripts: Record<string, { client: string; agent: string }[]> = {
   'conv-1': [
     { client: "Hi, is the salon in Dubai Marina still available? My budget is around AED 600K.", agent: "Hi Amina! Yes, the salon is still available at AED 595,000. The lease has 3 years remaining and it can be transferred. Would you like to schedule a viewing?" },
     { client: "Yes please! Can we do it tomorrow afternoon?", agent: "Of course! I have slots at 2:00 PM, 3:30 PM, or 5:00 PM tomorrow. Which works best for you?" },
-    { client: "3:30 PM sounds perfect. Is there parking nearby?", agent: "Great, 3:30 PM is confirmed! Yes, there's valet parking at the building. I'll send you the exact location and a reminder tomorrow morning. See you then! 🙏" },
+    { client: "3:30 PM sounds perfect. Is there parking nearby?", agent: "Great, 3:30 PM is confirmed! Yes, there's valet parking at the building. I'll send you the exact location and a reminder tomorrow morning. See you then!" },
   ],
   'conv-2': [
     { client: "I saw your post about franchise opportunities. I want something low-investment and scalable.", agent: "Hi Adam! The Bubble Tea franchise starts at AED 450,000 for a single unit. It includes full training, branding, and supply chain setup. Would you like to see the full franchise prospectus?" },
@@ -50,9 +52,12 @@ function getNow() {
 }
 
 export default function WorkspacePage() {
+  const { user } = useAuth();
+  const router = useRouter();
+
   const myConversations = useMemo(() => {
-    return conversations.filter(c => getContact(c.contactId)?.brokerId === 'b1');
-  }, []);
+    return conversations.filter((c) => getContact(c.contactId)?.brokerId === user?.id);
+  }, [user]);
 
   const [activeFilter, setActiveFilter] = useState<'All' | Channel>('All');
   const [selectedId, setSelectedId] = useState(myConversations[0]?.id ?? '');
@@ -71,26 +76,31 @@ export default function WorkspacePage() {
 
   useEffect(() => { scrollToBottom(); }, [localMessages, selectedId, typing, clientTyping, scrollToBottom]);
 
+  // The workspace is the broker view; admins belong on the global dashboard.
+  useEffect(() => {
+    if (user?.role === 'admin') router.replace('/');
+  }, [user, router]);
+
   const filtered = useMemo(() => {
     if (activeFilter === 'All') return myConversations;
     return myConversations.filter((c) => c.channel === activeFilter);
   }, [activeFilter, myConversations]);
 
   const selected = myConversations.find((c) => c.id === selectedId) ?? myConversations[0];
-  const contact = getContact(selected.contactId);
+  const contact = selected ? getContact(selected.contactId) : undefined;
   const broker = contact ? getBroker(contact.brokerId) : undefined;
   const listing = contact ? getListing(contact.listingId) : undefined;
-  const messages = localMessages[selected.id] ?? selected.messages;
-  const currentIdx = scriptIndex[selected.id] ?? 0;
-  const script = chatScripts[selected.id];
-  const hasMore = script && currentIdx < script.length;
+  const messages = selected ? localMessages[selected.id] ?? selected.messages : [];
+  const currentIdx = selected ? scriptIndex[selected.id] ?? 0 : 0;
+  const script = selected ? chatScripts[selected.id] : undefined;
+  const hasMore = !!script && currentIdx < script.length;
 
   const getDraft = (conv: Conversation) => {
     if (draftTexts[conv.id] !== undefined) return draftTexts[conv.id];
     const s = chatScripts[conv.id];
     const idx = scriptIndex[conv.id] ?? 0;
     if (s && idx < s.length) return s[idx].agent;
-    return '✓ All messages sent';
+    return 'All messages sent';
   };
 
   // Play a single round: client types → client sends → agent types → agent replies
@@ -132,13 +142,13 @@ export default function WorkspacePage() {
   };
 
   const handleSend = () => {
-    if (!hasMore || liveRunning) return;
+    if (!selected || !hasMore || liveRunning) return;
     playOneRound(selected.id, script!, currentIdx);
   };
 
   // Auto-play: clear history and play all rounds from scratch
   const handleLiveDemo = async () => {
-    if (liveRunning) return;
+    if (!selected || liveRunning) return;
     const convId = selected.id;
     const scriptArr = chatScripts[convId];
     if (!scriptArr) return;
@@ -168,10 +178,19 @@ export default function WorkspacePage() {
     liveAbortRef.current = true;
   };
 
+  if (!selected) {
+    return (
+      <>
+        <h1 className="page-title">My Workspace</h1>
+        <p className="page-subtitle">No conversations are assigned to you right now.</p>
+      </>
+    );
+  }
+
   return (
     <>
-      <h1 className="page-title">My Workspace (Sophie Laurent)</h1>
-      <p className="page-subtitle">Your dedicated view of assigned conversations and active leads.</p>
+      <h1 className="page-title">My Workspace</h1>
+      <p className="page-subtitle">{user?.name} — assigned conversations and active leads.</p>
       <div className="inbox-layout" style={{ marginTop: '20px' }}>
         {/* Conversation list */}
         <div className="inbox-list">
@@ -216,7 +235,7 @@ export default function WorkspacePage() {
               </div>
             </div>
             <span className={`inbox-state-pill state-${selected.state}`}>
-              {selected.state === 'draft' ? '✏️ Draft review' : selected.state === 'auto' ? '🤖 Auto mode' : '👤 Human mode'}
+              {selected.state === 'draft' ? 'Draft review' : selected.state === 'auto' ? 'Auto mode' : 'Human mode'}
             </span>
           </div>
           <div className="inbox-messages">
@@ -243,7 +262,7 @@ export default function WorkspacePage() {
           </div>
           <div className="inbox-composer">
             <div className="composer-label">
-              <span>{selected.state === 'auto' ? '🤖 Auto Mode' : '✨ AI Draft Reply'}</span>
+              <span>{selected.state === 'auto' ? 'Auto Mode' : 'AI Draft Reply'}</span>
               <small>Tone: {broker?.tone} · Compliance guardrails active</small>
             </div>
             {!liveRunning && (
@@ -263,29 +282,29 @@ export default function WorkspacePage() {
             <div className="composer-actions">
               {selected.state === 'auto' && hasMore && !liveRunning && (
                 <button className="btn btn-live" onClick={handleLiveDemo}>
-                  ▶ Live Demo
+                  Live Demo
                 </button>
               )}
               {liveRunning && (
                 <button className="btn btn-danger" onClick={handleStopLive}>
-                  ⏹ Stop
+                  Stop
                 </button>
               )}
               {!liveRunning && (
                 <>
                   <button className="btn btn-primary" onClick={handleSend} disabled={!hasMore || typing || clientTyping || liveRunning}>
-                    {typing || clientTyping ? '⏳ Processing...' : !hasMore ? '✓ Conversation complete' : 'Approve & Send'}
+                    {typing || clientTyping ? 'Sending…' : !hasMore ? 'Conversation complete' : 'Approve & Send'}
                   </button>
                   <button className="btn btn-secondary" disabled={!hasMore || typing || clientTyping}>Edit Draft</button>
-                  <button className="btn btn-danger">⚡ Escalate</button>
+                  <button className="btn btn-danger">Escalate</button>
                 </>
               )}
             </div>
             {hasMore && !liveRunning && (
               <div className="composer-hint">
                 {selected.state === 'auto'
-                  ? '🤖 Auto mode — click "Live Demo" to watch the AI handle the full conversation, or "Approve & Send" to step through manually'
-                  : `💡 Step ${currentIdx + 1} of ${script!.length} — Click "Approve & Send" to see the client reply`}
+                  ? 'Auto mode — click "Live Demo" to watch the AI handle the full conversation, or "Approve & Send" to step through manually'
+                  : `Step ${currentIdx + 1} of ${script!.length} — Click "Approve & Send" to see the client reply`}
               </div>
             )}
           </div>

@@ -61,18 +61,7 @@ export default function Sidebar() {
   return (
     <nav className="sidebar-nav">
       <div className="sidebar-logo">
-        <div className="logo-mark">
-          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-            <rect width="28" height="28" rx="8" fill="url(#logo-grad)" />
-            <text x="14" y="19" textAnchor="middle" fill="white" fontSize="14" fontWeight="700" fontFamily="Inter, sans-serif">B</text>
-            <defs>
-              <linearGradient id="logo-grad" x1="0" y1="0" x2="28" y2="28">
-                <stop stopColor="#6366F1" />
-                <stop offset="1" stopColor="#8B5CF6" />
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
+        <span className="logo-mark">B</span>
         <div className="logo-text">
           <span className="logo-title">BFS</span>
           <span className="logo-subtitle">CRM</span>
@@ -97,15 +86,16 @@ export default function Sidebar() {
       </div>
 
       <div className="sidebar-footer">
-        <div className="sidebar-user" onClick={logout} style={{ cursor: 'pointer' }} title="Click to log out">
+        <div className="sidebar-user">
           <div className="sidebar-user-avatar">
-            {user.role === 'admin' ? 'MA' : <img src={user.avatar} alt="Avatar" style={{ width: '100%', height: '100%', borderRadius: '8px' }} />}
+            {user.role === 'admin' ? user.avatar : <img src={user.avatar} alt="" className="sidebar-user-avatar-img" />}
           </div>
           <div className="sidebar-user-info">
             <span className="sidebar-user-name">{user.name}</span>
             <span className="sidebar-user-role">{user.role === 'admin' ? 'Admin' : 'Broker'}</span>
           </div>
         </div>
+        <button className="sidebar-signout" onClick={logout}>Sign out</button>
       </div>
     </nav>
   );

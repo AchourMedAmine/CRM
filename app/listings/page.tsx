@@ -42,7 +42,7 @@ export default function ListingsPage() {
             <div key={l.id} className="listing-card">
               <span className="listing-sector-badge" style={{ background: sc.bg, color: sc.text }}>{l.sector}</span>
               <div className="listing-title">{l.title}</div>
-              <div className="listing-location">📍 {l.location}</div>
+              <div className="listing-location">{l.location}</div>
               <div style={{ fontSize: '.85rem', color: '#9CA3AF' }}>{l.description}</div>
               <div className="listing-stats">
                 <div className="listing-stat"><span className="label">Price</span><span className="value">{l.price}</span></div>

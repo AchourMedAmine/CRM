@@ -45,7 +45,7 @@ export default function KPICard({ label, value, change, icon }: KPICardProps) {
       <div className="kpi-header">
         <div className="kpi-icon">{iconSvgs[icon]}</div>
         <span className={`kpi-change ${isPositive ? 'positive' : 'negative'}`}>
-          {isPositive ? '↑' : '↓'} {Math.abs(change)}{typeof change === 'number' && change % 1 !== 0 ? '' : ''}
+          {isPositive ? '+' : '−'}{Math.abs(change)}
         </span>
       </div>
       <div className="kpi-value">{value}</div>
