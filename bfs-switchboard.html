@@ -1,0 +1,2312 @@
+<title>BFS Switchboard</title>
+
+<style>
+/* ============================================================
+   BFS Switchboard — prototype console
+   Palette: petrol / enamel / brass. Mono as display face.
+   ============================================================ */
+
+:root{
+  color-scheme:light;
+  --ground:#ECEBE5;
+  --surface:#F8F7F3;
+  --surface-2:#E4E3DB;
+  --surface-3:#DBDAD0;
+  --line:#D2D1C7;
+  --line-soft:#E1E0D7;
+
+  --ink:#171B1A;
+  --ink-2:#4E5654;
+  --ink-3:#7B837F;
+
+  --deep:#12403C;
+  --deep-on:#F3F6F4;
+  --deep-soft:#DAE7E3;
+
+  --brass:#8F6420;
+  --brass-soft:#EFE5CE;
+
+  --hot:#A5372B;
+  --warm:#8F6420;
+  --cold:#4C6975;
+  --good:#2B6B50;
+  --bad:#A5372B;
+  --hot-soft:#F3DFDB;
+  --warm-soft:#F0E6D0;
+  --cold-soft:#DEE6EA;
+  --good-soft:#D9E9E1;
+
+  --wa:#357F58;
+  --ig:#7F4E99;
+  --em:#365F84;
+  --wd:#5E6E78;
+  --fm:#6F6A5C;
+
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace;
+
+  --r:5px;
+  --shadow:0 1px 2px rgba(20,28,26,.06),0 8px 24px -12px rgba(20,28,26,.18);
+}
+
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#0D1312;
+    --surface:#141B1A;
+    --surface-2:#1C2524;
+    --surface-3:#25302E;
+    --line:#2B3634;
+    --line-soft:#212B2A;
+
+    --ink:#E7E8E2;
+    --ink-2:#9BA5A2;
+    --ink-3:#6D7674;
+
+    --deep:#5CBFAD;
+    --deep-on:#07211E;
+    --deep-soft:#16302D;
+
+    --brass:#D2A24E;
+    --brass-soft:#2A2317;
+
+    --hot:#DE7A6B;
+    --warm:#D2A24E;
+    --cold:#7BA4B3;
+    --good:#54AE87;
+    --bad:#DE7A6B;
+    --hot-soft:#2E1B18;
+    --warm-soft:#2A2317;
+    --cold-soft:#17262B;
+    --good-soft:#12291F;
+
+    --wa:#5EB185;
+    --ig:#B07FC7;
+    --em:#6D9BC3;
+    --wd:#91A1AA;
+    --fm:#9B9486;
+
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.7);
+  }
+}
+
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#0D1312;
+  --surface:#141B1A;
+  --surface-2:#1C2524;
+  --surface-3:#25302E;
+  --line:#2B3634;
+  --line-soft:#212B2A;
+
+  --ink:#E7E8E2;
+  --ink-2:#9BA5A2;
+  --ink-3:#6D7674;
+
+  --deep:#5CBFAD;
+  --deep-on:#07211E;
+  --deep-soft:#16302D;
+
+  --brass:#D2A24E;
+  --brass-soft:#2A2317;
+
+  --hot:#DE7A6B;
+  --warm:#D2A24E;
+  --cold:#7BA4B3;
+  --good:#54AE87;
+  --bad:#DE7A6B;
+  --hot-soft:#2E1B18;
+  --warm-soft:#2A2317;
+  --cold-soft:#17262B;
+  --good-soft:#12291F;
+
+  --wa:#5EB185;
+  --ig:#B07FC7;
+  --em:#6D9BC3;
+  --wd:#91A1AA;
+  --fm:#9B9486;
+
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.7);
+}
+
+*{box-sizing:border-box;}
+
+body{
+  margin:0;
+  background:var(--ground);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:14px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;}
+input,textarea,select{font:inherit;color:inherit;}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px;border-radius:3px;}
+
+/* ---------- shared atoms ---------- */
+
+.eyebrow{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+  font-weight:500;
+}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
+
+.chip{
+  display:inline-flex;align-items:center;gap:5px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+  padding:2px 7px;border-radius:3px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink-2);white-space:nowrap;
+}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none;}
+
+.chip-wa{color:var(--wa);border-color:color-mix(in srgb,var(--wa) 34%,transparent);background:color-mix(in srgb,var(--wa) 9%,transparent);}
+.chip-ig{color:var(--ig);border-color:color-mix(in srgb,var(--ig) 34%,transparent);background:color-mix(in srgb,var(--ig) 9%,transparent);}
+.chip-em{color:var(--em);border-color:color-mix(in srgb,var(--em) 34%,transparent);background:color-mix(in srgb,var(--em) 9%,transparent);}
+.chip-wd{color:var(--wd);border-color:color-mix(in srgb,var(--wd) 34%,transparent);background:color-mix(in srgb,var(--wd) 9%,transparent);}
+.chip-fm{color:var(--fm);border-color:color-mix(in srgb,var(--fm) 34%,transparent);background:color-mix(in srgb,var(--fm) 9%,transparent);}
+
+.chip-hot{color:var(--hot);background:var(--hot-soft);border-color:color-mix(in srgb,var(--hot) 32%,transparent);}
+.chip-warm{color:var(--warm);background:var(--warm-soft);border-color:color-mix(in srgb,var(--warm) 32%,transparent);}
+.chip-cold{color:var(--cold);background:var(--cold-soft);border-color:color-mix(in srgb,var(--cold) 32%,transparent);}
+.chip-good{color:var(--good);background:var(--good-soft);border-color:color-mix(in srgb,var(--good) 32%,transparent);}
+.chip-bad{color:var(--bad);background:var(--hot-soft);border-color:color-mix(in srgb,var(--bad) 32%,transparent);}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:7px 13px;border-radius:var(--r);border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);
+  font-size:13px;font-weight:500;
+  transition:background .12s,border-color .12s,transform .06s;
+}
+.btn:hover{background:var(--surface-2);border-color:var(--ink-3);}
+.btn:active{transform:translateY(1px);}
+.btn-primary{background:var(--deep);color:var(--deep-on);border-color:var(--deep);}
+.btn-primary:hover{background:color-mix(in srgb,var(--deep) 86%,var(--ink));border-color:transparent;}
+.btn-sm{padding:4px 9px;font-size:12px;}
+.btn[disabled]{opacity:.45;cursor:not-allowed;}
+
+.avatar{
+  width:34px;height:34px;border-radius:50%;flex:none;
+  display:grid;place-items:center;
+  font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.02em;
+  background:var(--surface-3);color:var(--ink-2);
+  border:1px solid var(--line);
+}
+.avatar-sm{width:24px;height:24px;font-size:9px;}
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+}
+
+.rule{height:1px;background:var(--line-soft);border:0;margin:0;}
+
+/* ---------- app shell ---------- */
+
+.app{
+  display:grid;
+  grid-template-columns:212px 1fr;
+  height:100vh;
+  min-height:100vh;
+}
+
+.rail{
+  background:var(--surface);
+  border-right:1px solid var(--line);
+  display:flex;flex-direction:column;
+  overflow-y:auto;
+}
+
+.brand{
+  padding:16px 16px 14px;
+  border-bottom:1px solid var(--line-soft);
+  display:flex;gap:10px;align-items:flex-start;
+}
+.brand-mark{
+  width:26px;height:26px;border-radius:4px;flex:none;
+  background:var(--deep);color:var(--deep-on);
+  display:grid;place-items:center;
+  font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:-.03em;
+}
+.brand-name{font-family:var(--mono);font-size:12.5px;font-weight:600;letter-spacing:.01em;line-height:1.25;}
+.brand-sub{font-size:10.5px;color:var(--ink-3);line-height:1.3;margin-top:2px;}
+
+.nav{padding:10px 8px;display:flex;flex-direction:column;gap:1px;}
+.nav-label{padding:10px 8px 5px;}
+.nav-item{
+  display:flex;align-items:center;gap:9px;width:100%;
+  padding:7px 9px;border-radius:4px;text-align:left;
+  color:var(--ink-2);font-size:13px;
+  transition:background .12s,color .12s;
+}
+.nav-item:hover{background:var(--surface-2);color:var(--ink);}
+.nav-item[aria-current="true"]{background:var(--surface-2);color:var(--ink);font-weight:500;box-shadow:inset 2px 0 0 var(--brass);}
+.nav-item .ico{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;opacity:.85;}
+.nav-count{
+  margin-left:auto;font-family:var(--mono);font-size:10px;
+  background:var(--surface-3);color:var(--ink-2);
+  padding:1px 5px;border-radius:9px;
+}
+.nav-count.alert{background:var(--hot-soft);color:var(--hot);}
+
+.rail-foot{margin-top:auto;padding:12px;border-top:1px solid var(--line-soft);}
+.broker-switch{
+  display:flex;align-items:center;gap:9px;width:100%;
+  padding:7px;border-radius:4px;text-align:left;
+}
+.broker-switch:hover{background:var(--surface-2);}
+.broker-switch .nm{font-size:12.5px;font-weight:500;line-height:1.2;}
+.broker-switch .rl{font-size:10.5px;color:var(--ink-3);}
+
+/* ---------- main ---------- */
+
+.main{display:flex;flex-direction:column;min-width:0;overflow:hidden;}
+
+.topbar{
+  height:52px;flex:none;
+  border-bottom:1px solid var(--line);
+  background:var(--surface);
+  display:flex;align-items:center;gap:14px;
+  padding:0 18px;
+}
+.topbar h1{font-size:15px;font-weight:600;margin:0;letter-spacing:-.01em;}
+.topbar .sub{font-size:12px;color:var(--ink-3);}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+
+.proto-flag{
+  display:inline-flex;align-items:center;gap:6px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--brass);background:var(--brass-soft);
+  border:1px solid color-mix(in srgb,var(--brass) 30%,transparent);
+  padding:3px 8px;border-radius:3px;
+}
+
+.screen{display:none;flex:1;min-height:0;overflow:hidden;}
+.screen[data-active="true"]{display:flex;}
+.scroll{overflow-y:auto;min-height:0;}
+
+.pad{padding:22px 26px 40px;}
+.pad-narrow{max-width:1180px;}
+
+.section-head{display:flex;align-items:baseline;gap:12px;margin:0 0 12px;}
+.section-head h2{font-size:14px;font-weight:600;margin:0;letter-spacing:-.01em;}
+.section-head .hint{font-size:12px;color:var(--ink-3);}
+
+/* ---------- inbox: three panes ---------- */
+
+.inbox{display:grid;grid-template-columns:296px minmax(0,1fr) 316px;width:100%;min-height:0;}
+
+.pane{display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--line);}
+.pane:last-child{border-right:0;}
+
+.pane-head{
+  flex:none;padding:11px 14px;border-bottom:1px solid var(--line-soft);
+  display:flex;align-items:center;gap:8px;background:var(--surface);
+}
+.filters{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line-soft);background:var(--surface);flex:none;}
+.filter{
+  font-family:var(--mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;
+  padding:3px 8px;border-radius:3px;color:var(--ink-3);border:1px solid transparent;
+}
+.filter:hover{background:var(--surface-2);color:var(--ink-2);}
+.filter[aria-pressed="true"]{background:var(--surface-3);color:var(--ink);border-color:var(--line);}
+
+.conv-list{list-style:none;margin:0;padding:0;background:var(--surface);}
+.conv{
+  display:block;width:100%;text-align:left;
+  padding:11px 14px;border-bottom:1px solid var(--line-soft);
+  border-left:2px solid transparent;
+  transition:background .1s;
+}
+.conv:hover{background:var(--surface-2);}
+.conv[aria-selected="true"]{background:var(--surface-2);border-left-color:var(--brass);}
+.conv-top{display:flex;align-items:center;gap:8px;margin-bottom:3px;}
+.conv-name{font-size:13px;font-weight:600;letter-spacing:-.005em;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.conv-time{font-family:var(--mono);font-size:10px;color:var(--ink-3);flex:none;}
+.conv-snip{font-size:12px;color:var(--ink-2);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:6px;}
+.conv-meta{display:flex;gap:5px;align-items:center;flex-wrap:wrap;}
+.state-dot{width:7px;height:7px;border-radius:50%;flex:none;}
+.state-draft{background:var(--brass);}
+.state-auto{background:var(--good);}
+.state-human{background:var(--cold);}
+
+/* thread */
+.thread-head{
+  flex:none;background:var(--surface);border-bottom:1px solid var(--line-soft);
+  padding:11px 18px;display:flex;align-items:center;gap:11px;
+}
+.thread-head .who{min-width:0;}
+.thread-head .nm{font-size:14px;font-weight:600;letter-spacing:-.01em;line-height:1.2;}
+.thread-head .sb{font-size:11.5px;color:var(--ink-3);display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:2px;}
+.thread-actions{margin-left:auto;display:flex;gap:6px;align-items:center;}
+
+.window-meter{
+  display:flex;align-items:center;gap:7px;padding:3px 9px;border-radius:3px;
+  background:var(--surface-2);border:1px solid var(--line);
+}
+.window-meter .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);}
+.window-meter .val{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;font-weight:600;color:var(--good);}
+.window-meter.closing .val{color:var(--warm);}
+.window-meter.closed .val{color:var(--hot);}
+
+.thread-body{padding:18px;display:flex;flex-direction:column;gap:14px;background:var(--ground);}
+
+.referral{
+  align-self:center;max-width:520px;width:100%;
+  border:1px dashed var(--line);border-radius:var(--r);
+  background:var(--surface);padding:10px 13px;
+}
+.referral .rh{display:flex;align-items:center;gap:7px;margin-bottom:6px;}
+.referral .rt{font-size:12.5px;font-weight:600;}
+.referral .rm{font-size:11.5px;color:var(--ink-2);display:flex;gap:12px;flex-wrap:wrap;margin-top:3px;}
+
+.msg{display:flex;gap:9px;max-width:76%;}
+.msg-in{align-self:flex-start;}
+.msg-out{align-self:flex-end;flex-direction:row-reverse;}
+.bubble{
+  padding:9px 13px;border-radius:12px;font-size:13.5px;line-height:1.5;
+  border:1px solid var(--line);background:var(--surface);
+  white-space:pre-wrap;
+}
+.msg-in .bubble{border-bottom-left-radius:3px;}
+.msg-out .bubble{border-bottom-right-radius:3px;background:var(--deep-soft);border-color:color-mix(in srgb,var(--deep) 26%,transparent);}
+.msg-meta{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;color:var(--ink-3);
+  margin-top:4px;display:flex;gap:7px;align-items:center;
+}
+.msg-out .msg-meta{justify-content:flex-end;}
+
+.sys-note{
+  align-self:center;display:flex;align-items:center;gap:7px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--ink-3);background:var(--surface-2);border:1px solid var(--line-soft);
+  padding:3px 10px;border-radius:11px;
+}
+.sys-note.esc{color:var(--hot);background:var(--hot-soft);border-color:color-mix(in srgb,var(--hot) 26%,transparent);}
+
+/* draft composer */
+.composer{flex:none;border-top:1px solid var(--line);background:var(--surface);padding:13px 18px 15px;}
+.composer-head{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+.composer-head .ttl{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);}
+.draft-box{
+  border:1px solid color-mix(in srgb,var(--brass) 38%,transparent);
+  background:color-mix(in srgb,var(--brass) 5%,var(--surface));
+  border-radius:var(--r);padding:11px 13px;
+}
+.draft-text{
+  width:100%;border:0;background:transparent;resize:vertical;
+  font-size:13.5px;line-height:1.55;min-height:74px;padding:0;
+}
+.draft-text:focus{outline:none;}
+.guards{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px solid var(--line-soft);}
+.guard{
+  display:inline-flex;align-items:center;gap:5px;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.05em;
+  color:var(--good);background:var(--good-soft);
+  border:1px solid color-mix(in srgb,var(--good) 26%,transparent);
+  padding:2px 7px;border-radius:3px;
+}
+.guard svg{width:9px;height:9px;stroke:currentColor;fill:none;stroke-width:2.4;}
+.composer-actions{display:flex;gap:7px;align-items:center;margin-top:11px;}
+.composer-actions .spacer{margin-left:auto;font-size:11.5px;color:var(--ink-3);}
+
+.human-note{
+  border:1px solid var(--line);background:var(--surface-2);
+  border-radius:var(--r);padding:12px 14px;display:flex;gap:11px;align-items:flex-start;
+}
+.human-note .t{font-size:13px;font-weight:600;margin-bottom:2px;}
+.human-note .d{font-size:12.5px;color:var(--ink-2);line-height:1.45;}
+
+.reply-row{display:flex;gap:8px;align-items:center;margin-top:10px;}
+.reply-row input{
+  flex:1;padding:8px 11px;border:1px solid var(--line);border-radius:var(--r);
+  background:var(--ground);font-size:13.5px;
+}
+
+/* context rail */
+.ctx{background:var(--surface);padding:0;}
+.ctx-block{padding:14px 16px;border-bottom:1px solid var(--line-soft);}
+.ctx-block h3{font-family:var(--mono);font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3);margin:0 0 10px;font-weight:500;}
+
+.identity-row{display:flex;align-items:center;gap:8px;padding:5px 0;}
+.identity-row .val{font-family:var(--mono);font-size:11.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.merge-flag{
+  margin-top:9px;border:1px solid color-mix(in srgb,var(--brass) 34%,transparent);
+  background:var(--brass-soft);border-radius:var(--r);padding:9px 11px;
+}
+.merge-flag .mt{font-size:12px;font-weight:600;color:var(--brass);margin-bottom:3px;}
+.merge-flag .md{font-size:11.5px;color:var(--ink-2);line-height:1.4;}
+
+.score-head{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+.score-val{font-family:var(--mono);font-size:22px;font-weight:600;letter-spacing:-.03em;line-height:1;}
+.reasons{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;}
+.reasons li{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;}
+.reasons .w{width:24px;text-align:right;font-weight:600;flex:none;}
+.reasons .w.pos{color:var(--good);}
+.reasons .w.neg{color:var(--hot);}
+.reasons .c{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+.fields{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:12px;align-items:baseline;}
+.fields dt{color:var(--ink-3);font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;}
+.fields dd{margin:0;font-weight:500;display:flex;align-items:center;gap:6px;}
+.cert{font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase;padding:1px 4px;border-radius:2px;}
+.cert-stated{color:var(--good);background:var(--good-soft);}
+.cert-inferred{color:var(--ink-3);background:var(--surface-3);}
+
+.listing-mini .lt{font-size:13px;font-weight:600;line-height:1.3;margin-bottom:4px;}
+.listing-mini .lr{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);margin-bottom:9px;}
+.listing-mini dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0;font-size:12px;}
+.listing-mini dt{color:var(--ink-3);}
+.listing-mini dd{margin:0;font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;}
+
+/* ---------- console (simulator) ---------- */
+
+.console{display:grid;grid-template-columns:minmax(0,1fr) 400px;width:100%;min-height:0;}
+
+.sim{display:flex;flex-direction:column;min-height:0;background:var(--ground);}
+.sim-head{
+  flex:none;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--surface);
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.mode-toggle{display:flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;}
+.mode-toggle button{
+  padding:5px 11px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--ink-3);background:var(--surface);
+}
+.mode-toggle button + button{border-left:1px solid var(--line);}
+.mode-toggle button[aria-pressed="true"]{background:var(--deep);color:var(--deep-on);}
+
+.sim-phone{
+  flex:1;min-height:0;overflow-y:auto;padding:20px;
+  display:flex;flex-direction:column;gap:12px;
+}
+.sim-input{flex:none;border-top:1px solid var(--line);background:var(--surface);padding:12px 20px 15px;}
+.sim-presets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.preset{
+  font-size:11.5px;padding:4px 9px;border:1px solid var(--line);border-radius:20px;
+  color:var(--ink-2);background:var(--surface-2);transition:background .12s;
+}
+.preset:hover{background:var(--surface-3);color:var(--ink);}
+.sim-row{display:flex;gap:8px;}
+.sim-row input{
+  flex:1;padding:9px 12px;border:1px solid var(--line);border-radius:var(--r);
+  background:var(--ground);font-size:13.5px;
+}
+
+/* trace */
+.trace{background:var(--surface);display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);}
+.trace-head{flex:none;padding:12px 16px;border-bottom:1px solid var(--line-soft);}
+.trace-head .tt{font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;font-weight:600;}
+.trace-head .td{font-size:11.5px;color:var(--ink-3);margin-top:2px;}
+.trace-body{padding:14px 16px 30px;}
+
+.step{
+  display:grid;grid-template-columns:20px 1fr auto;gap:9px;
+  padding:7px 0;align-items:start;
+  opacity:0;transform:translateY(3px);
+  transition:opacity .22s ease,transform .22s ease;
+}
+.step.on{opacity:1;transform:none;}
+.step-mark{
+  width:15px;height:15px;border-radius:50%;margin-top:2px;
+  border:1.5px solid var(--line);background:var(--surface);
+  display:grid;place-items:center;position:relative;
+}
+.step-mark svg{width:8px;height:8px;stroke:var(--good);fill:none;stroke-width:3;}
+.step.on .step-mark{border-color:color-mix(in srgb,var(--good) 45%,transparent);}
+.step.blocked .step-mark{border-color:color-mix(in srgb,var(--hot) 55%,transparent);background:var(--hot-soft);}
+.step.blocked .step-mark svg{stroke:var(--hot);}
+.step:not(:last-child) .step-mark::after{
+  content:"";position:absolute;top:15px;left:50%;transform:translateX(-50%);
+  width:1px;height:calc(100% + 14px);background:var(--line-soft);
+}
+.step-name{font-size:12.5px;font-weight:500;line-height:1.35;}
+.step-detail{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);line-height:1.45;margin-top:2px;word-break:break-word;}
+.step-detail .k{color:var(--ink-2);}
+.step-ms{font-family:var(--mono);font-size:10px;color:var(--ink-3);margin-top:3px;}
+
+.trace-empty{padding:40px 16px;text-align:center;color:var(--ink-3);font-size:12.5px;line-height:1.6;}
+
+.payload{
+  margin-top:6px;background:var(--ground);border:1px solid var(--line-soft);border-radius:4px;
+  padding:7px 9px;font-family:var(--mono);font-size:10px;line-height:1.55;
+  color:var(--ink-2);white-space:pre-wrap;overflow-x:auto;
+}
+
+/* ---------- kanban ---------- */
+
+.board{display:flex;gap:14px;padding:22px 26px 40px;align-items:flex-start;overflow-x:auto;min-height:0;}
+.col{flex:0 0 258px;display:flex;flex-direction:column;gap:8px;}
+.col-head{display:flex;align-items:center;gap:7px;padding:0 2px 2px;}
+.col-head .cn{font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:600;}
+.col-head .cc{font-family:var(--mono);font-size:10px;color:var(--ink-3);background:var(--surface-2);padding:1px 6px;border-radius:8px;}
+.col-head .cv{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--ink-3);}
+.lead-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:10px 11px;display:flex;flex-direction:column;gap:7px;
+  border-left:2px solid var(--line);text-align:left;width:100%;
+  transition:border-color .12s,background .12s;
+}
+.lead-card:hover{background:var(--surface-2);}
+.lead-card.hot{border-left-color:var(--hot);}
+.lead-card.warm{border-left-color:var(--warm);}
+.lead-card.cold{border-left-color:var(--cold);}
+.lead-card .ln{font-size:13px;font-weight:600;letter-spacing:-.005em;}
+.lead-card .ls{font-size:11.5px;color:var(--ink-2);line-height:1.35;}
+.lead-card .lf{display:flex;gap:5px;align-items:center;flex-wrap:wrap;}
+.lead-card .lb{font-family:var(--mono);font-size:11px;font-weight:600;}
+
+/* ---------- generic grids ---------- */
+
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;}
+.panel-head{padding:12px 15px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:9px;}
+.panel-head h3{font-size:13px;font-weight:600;margin:0;letter-spacing:-.005em;}
+.panel-head .ph{font-size:11.5px;color:var(--ink-3);margin-left:auto;}
+.panel-body{padding:15px;}
+
+/* stat tiles */
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px;}
+.stat .sl{font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);}
+.stat .sv{font-family:var(--mono);font-size:26px;font-weight:600;letter-spacing:-.035em;line-height:1.15;margin-top:7px;font-variant-numeric:tabular-nums;}
+.stat .sv .u{font-size:13px;font-weight:500;color:var(--ink-3);letter-spacing:0;margin-left:2px;}
+.stat .sd{font-size:11.5px;color:var(--ink-3);margin-top:4px;display:flex;align-items:center;gap:5px;}
+.delta-good{color:var(--good);font-family:var(--mono);font-size:11px;}
+.delta-bad{color:var(--hot);font-family:var(--mono);font-size:11px;}
+
+/* bar rows */
+.bars{display:flex;flex-direction:column;gap:10px;}
+.bar-row{display:grid;grid-template-columns:112px 1fr 62px;gap:10px;align-items:center;}
+.bar-row .bl{font-size:12px;display:flex;align-items:center;gap:6px;min-width:0;}
+.bar-track{height:9px;background:var(--surface-3);border-radius:0 3px 3px 0;position:relative;overflow:hidden;}
+.bar-fill{height:100%;background:var(--deep);border-radius:0 3px 3px 0;transition:width .5s cubic-bezier(.2,.7,.3,1);}
+.bar-row .bv{font-family:var(--mono);font-size:11.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2);}
+
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px;}
+table.tbl th{
+  text-align:left;font-family:var(--mono);font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--ink-3);font-weight:500;padding:0 10px 8px 0;border-bottom:1px solid var(--line-soft);
+}
+table.tbl td{padding:9px 10px 9px 0;border-bottom:1px solid var(--line-soft);vertical-align:middle;}
+table.tbl tr:last-child td{border-bottom:0;}
+table.tbl td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;}
+.tbl-wrap{overflow-x:auto;}
+
+/* progress meters */
+.meter{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;margin-bottom:11px;}
+.meter .ml{font-size:12px;}
+.meter .mv{font-family:var(--mono);font-size:11.5px;font-variant-numeric:tabular-nums;}
+.meter .mt{grid-column:1/-1;height:5px;background:var(--surface-3);border-radius:3px;overflow:hidden;}
+.meter .mf{height:100%;border-radius:3px;background:var(--good);transition:width .5s;}
+.meter .mf.short{background:var(--warm);}
+
+/* toggle switch */
+.switch{
+  width:34px;height:19px;border-radius:11px;background:var(--surface-3);
+  border:1px solid var(--line);position:relative;flex:none;transition:background .16s;
+}
+.switch::after{
+  content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;
+  background:var(--surface);border:1px solid var(--line);transition:transform .16s;
+}
+.switch[aria-pressed="true"]{background:var(--good);border-color:var(--good);}
+.switch[aria-pressed="true"]::after{transform:translateX(15px);border-color:transparent;}
+.switch[disabled]{opacity:.4;}
+
+/* toast */
+.toast-wrap{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:60;}
+.toast{
+  background:var(--deep);color:var(--deep-on);padding:10px 14px;border-radius:var(--r);
+  font-size:12.5px;box-shadow:var(--shadow);max-width:340px;
+  animation:rise .22s ease both;
+}
+.toast.warn{background:var(--hot);color:#fff;}
+@keyframes rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;transition-duration:.01ms !important;}
+}
+
+/* narrow screens */
+@media (max-width:1180px){
+  .inbox{grid-template-columns:260px minmax(0,1fr);}
+  .inbox .pane-ctx{display:none;}
+  .console{grid-template-columns:minmax(0,1fr) 330px;}
+}
+@media (max-width:900px){
+  .app{grid-template-columns:64px 1fr;}
+  .brand-text,.nav-item span,.broker-switch .txt,.nav-label{display:none;}
+  .nav-item{justify-content:center;}
+  .inbox{grid-template-columns:1fr;}
+  .inbox .pane-list{display:none;}
+  .console{grid-template-columns:1fr;}
+  .console .trace{display:none;}
+}
+</style>
+
+<div class="app">
+
+  <!-- ============ RAIL ============ -->
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark">BF</div>
+      <div class="brand-text">
+        <div class="brand-name">BFS Switchboard</div>
+        <div class="brand-sub">Conversational CRM</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <div class="nav-label eyebrow">Work</div>
+      <button class="nav-item" data-screen="inbox" aria-current="true">
+        <svg class="ico" viewBox="0 0 20 20"><path d="M2.5 5.5h15v9h-15z"/><path d="M2.5 6l7.5 5 7.5-5"/></svg>
+        <span>Unified inbox</span><span class="nav-count alert" id="draftCount">4</span>
+      </button>
+      <button class="nav-item" data-screen="console">
+        <svg class="ico" viewBox="0 0 20 20"><path d="M3 4.5h14v11H3z"/><path d="M6 8.5l2.5 2L6 12.5M11 12.5h3"/></svg>
+        <span>Assistant console</span>
+      </button>
+      <button class="nav-item" data-screen="pipeline">
+        <svg class="ico" viewBox="0 0 20 20"><path d="M3.5 3.5h4v13h-4zM8.5 3.5h4v9h-4zM13.5 3.5h4v5h-4z"/></svg>
+        <span>Pipeline</span><span class="nav-count" id="leadCount">12</span>
+      </button>
+      <button class="nav-item" data-screen="identity">
+        <svg class="ico" viewBox="0 0 20 20"><circle cx="7" cy="7" r="3"/><circle cx="13" cy="13" r="3"/><path d="M9.2 9.2l1.6 1.6"/></svg>
+        <span>Identity graph</span><span class="nav-count alert" id="mergeCount">2</span>
+      </button>
+
+      <div class="nav-label eyebrow">Control</div>
+      <button class="nav-item" data-screen="compliance">
+        <svg class="ico" viewBox="0 0 20 20"><path d="M10 2.8l6 2.3v4.6c0 3.4-2.4 6.4-6 7.5-3.6-1.1-6-4.1-6-7.5V5.1z"/><path d="M7.4 10l1.8 1.8 3.4-3.6"/></svg>
+        <span>Compliance</span>
+      </button>
+      <button class="nav-item" data-screen="dashboard">
+        <svg class="ico" viewBox="0 0 20 20"><path d="M3 16.5h14M4.5 13l3.5-4 3 2.5 4.5-6"/></svg>
+        <span>Dashboard</span>
+      </button>
+    </nav>
+
+    <div class="rail-foot">
+      <button class="broker-switch" id="brokerSwitch">
+        <span class="avatar avatar-sm" id="brokerAv">RH</span>
+        <span class="txt">
+          <span class="nm" id="brokerNm">Rania Haddad</span>
+          <span class="rl" id="brokerRl">Broker · Beauty, Retail</span>
+        </span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+    <header class="topbar">
+      <h1 id="screenTitle">Unified inbox</h1>
+      <span class="sub" id="screenSub">All five channels, one thread per human being</span>
+      <div class="topbar-right">
+        <span class="proto-flag">Prototype · simulated data</span>
+      </div>
+    </header>
+
+    <!-- ---------- INBOX ---------- -->
+    <section class="screen" data-screen="inbox" data-active="true">
+      <div class="inbox">
+        <div class="pane pane-list">
+          <div class="filters" id="convFilters">
+            <button class="filter" data-filter="all" aria-pressed="true">All</button>
+            <button class="filter" data-filter="draft" aria-pressed="false">Needs review</button>
+            <button class="filter" data-filter="human" aria-pressed="false">Escalated</button>
+            <button class="filter" data-filter="mine" aria-pressed="false">Mine</button>
+          </div>
+          <div class="scroll" style="flex:1;">
+            <ul class="conv-list" id="convList"></ul>
+          </div>
+        </div>
+
+        <div class="pane">
+          <div class="thread-head" id="threadHead"></div>
+          <div class="scroll thread-body" id="threadBody" style="flex:1;"></div>
+          <div id="composer"></div>
+        </div>
+
+        <div class="pane pane-ctx">
+          <div class="scroll ctx" id="ctxRail" style="flex:1;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- CONSOLE ---------- -->
+    <section class="screen" data-screen="console">
+      <div class="console">
+        <div class="sim">
+          <div class="sim-head">
+            <span class="chip chip-wa"><span class="dot"></span>WhatsApp</span>
+            <span class="sub" style="font-size:12px;color:var(--ink-3);">You are the buyer. Rania's assistant answers.</span>
+            <div style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+              <span class="eyebrow">Conversation state</span>
+              <div class="mode-toggle" id="modeToggle">
+                <button data-mode="draft" aria-pressed="true">Draft</button>
+                <button data-mode="auto" aria-pressed="false">Auto</button>
+              </div>
+              <button class="btn btn-sm" id="simReset">Reset</button>
+            </div>
+          </div>
+
+          <div class="sim-phone" id="simPhone"></div>
+
+          <div class="sim-input">
+            <div class="sim-presets" id="simPresets"></div>
+            <div class="sim-row">
+              <input id="simInput" type="text" placeholder="Type as the buyer…" autocomplete="off" />
+              <button class="btn btn-primary" id="simSend">Send</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="trace">
+          <div class="trace-head">
+            <div class="tt">Turn trace</div>
+            <div class="td">Every stage the message passes through, in order</div>
+          </div>
+          <div class="scroll" style="flex:1;">
+            <div class="trace-body" id="traceBody">
+              <div class="trace-empty">Send a message to watch the pipeline run:<br />ingest → identity → router → tools → guardrails → dispatcher.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- PIPELINE ---------- -->
+    <section class="screen" data-screen="pipeline">
+      <div class="scroll" style="flex:1;">
+        <div class="board" id="board"></div>
+      </div>
+    </section>
+
+    <!-- ---------- IDENTITY ---------- -->
+    <section class="screen" data-screen="identity">
+      <div class="scroll" style="flex:1;">
+        <div class="pad pad-narrow" id="identityBody"></div>
+      </div>
+    </section>
+
+    <!-- ---------- COMPLIANCE ---------- -->
+    <section class="screen" data-screen="compliance">
+      <div class="scroll" style="flex:1;">
+        <div class="pad pad-narrow" id="complianceBody"></div>
+      </div>
+    </section>
+
+    <!-- ---------- DASHBOARD ---------- -->
+    <section class="screen" data-screen="dashboard">
+      <div class="scroll" style="flex:1;">
+        <div class="pad pad-narrow" id="dashboardBody"></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   1. DEMO DATA
+   ============================================================ */
+
+const now = new Date();
+const hrsAgo = h => new Date(now.getTime() - h * 3600e3);
+const minAgo = m => new Date(now.getTime() - m * 60e3);
+
+const LISTINGS = {
+  "BFS-4821":{ref:"BFS-4821",title:"Ladies Salon & Spa",area:"Jumeirah 1, Dubai",sector:"Beauty & Wellness",
+    price:780000,revenue:1150000,profit:268000,licence:"DED Commercial",lease:"3 yrs remaining · AED 142,000/yr",staff:9,status:"active"},
+  "BFS-5107":{ref:"BFS-5107",title:"Specialty Coffee Roastery",area:"Al Quoz, Dubai",sector:"F&B",
+    price:1250000,revenue:1980000,profit:410000,licence:"DED Commercial",lease:"4 yrs remaining · AED 210,000/yr",staff:14,status:"active"},
+  "BFS-4433":{ref:"BFS-4433",title:"Dental Clinic, 4 chairs",area:"Al Majaz, Sharjah",sector:"Healthcare",
+    price:3400000,revenue:4600000,profit:1120000,licence:"MOH + SEHA facility",lease:"5 yrs remaining · AED 380,000/yr",staff:11,status:"under_offer"},
+  "BFS-5290":{ref:"BFS-5290",title:"Bakery Franchise, 2 units",area:"Abu Dhabi",sector:"Franchise",
+    price:950000,revenue:1600000,profit:240000,licence:"ADDED Commercial",lease:"2 yrs remaining · AED 168,000/yr",staff:17,status:"active"},
+  "BFS-4990":{ref:"BFS-4990",title:"Mini-mart & Grocery",area:"Deira, Dubai",sector:"Retail",
+    price:320000,revenue:720000,profit:96000,licence:"DED Commercial",lease:"18 months remaining · AED 66,000/yr",staff:4,status:"active"},
+  "BFS-5342":{ref:"BFS-5342",title:"Nail & Lash Bar",area:"Al Barsha, Dubai",sector:"Beauty & Wellness",
+    price:240000,revenue:430000,profit:88000,licence:"DED Commercial",lease:"2 yrs remaining · AED 54,000/yr",staff:5,status:"active"}
+};
+
+const BROKERS = {
+  br1:{id:"br1",name:"Rania Haddad",initials:"RH",sectors:["Beauty & Wellness","Retail"],langs:["EN","AR","FR"],
+       capacity:40,open:27,
+       autonomy:{whatsapp:"auto",instagram:"draft",email:"auto",widget:"auto"},
+       stats:{reviewed:214,accept:.78,edit:.11,blocks:0,incidents:0}},
+  br2:{id:"br2",name:"Omar Al Suwaidi",initials:"OA",sectors:["F&B","Franchise"],langs:["EN","AR"],
+       capacity:35,open:31,
+       autonomy:{whatsapp:"draft",instagram:"draft",email:"draft",widget:"auto"},
+       stats:{reviewed:96,accept:.64,edit:.19,blocks:1,incidents:0}},
+  br3:{id:"br3",name:"Priya Nair",initials:"PN",sectors:["Healthcare","Professional services"],langs:["EN","HI","AR"],
+       capacity:30,open:18,
+       autonomy:{whatsapp:"draft",instagram:"draft",email:"auto",widget:"auto"},
+       stats:{reviewed:171,accept:.72,edit:.14,blocks:0,incidents:0}}
+};
+
+const CH = {
+  whatsapp:{label:"WhatsApp",cls:"chip-wa",short:"WA"},
+  instagram:{label:"Instagram",cls:"chip-ig",short:"IG"},
+  email:{label:"Email",cls:"chip-em",short:"EM"},
+  widget:{label:"Web chat",cls:"chip-wd",short:"WEB"},
+  form:{label:"Listing form",cls:"chip-fm",short:"FRM"}
+};
+
+const CATEGORY_LABEL = {
+  buyer_active:"Buyer · active",
+  buyer_exploring:"Buyer · exploring",
+  seller:"Seller",
+  listing_question:"Listing question",
+  franchise_investor:"Franchise / investor",
+  partner_broker:"Partner / broker",
+  out_of_scope:"Out of scope"
+};
+
+/* --- conversations ------------------------------------------------------ */
+
+const CONVERSATIONS = [
+  {
+    id:"c1", name:"Faisal Al Marri", initials:"FA", channel:"whatsapp", broker:"br1",
+    listing:"BFS-4821", state:"draft", lastInbound:minAgo(79), unread:true,
+    identities:[
+      {ch:"whatsapp",val:"+971 50 224 8817",verified:true},
+      {ch:"form",val:"f.almarri@…ae · listing form, 14 Jul",verified:true}
+    ],
+    lead:{category:"buyer_active",score:"hot",points:9,
+      fields:[
+        ["Sector","Beauty & Wellness","stated"],
+        ["Budget","AED 800,000","stated"],
+        ["Timeline","Within 2 months","stated"],
+        ["Funds","Cash available","stated"],
+        ["Residency","UAE resident","inferred"]
+      ],
+      reasons:[
+        ["BUDGET_MATCHES_SECTOR_MEDIAN",3],
+        ["BUDGET_STATED_NOT_INFERRED",1],
+        ["TIMELINE_UNDER_3M",3],
+        ["FUNDS_CONFIRMED",2]
+      ]},
+    referral:{source:"Click-to-WhatsApp",listing:"BFS-4821",prefill:"Hi, I'm interested in BFS-4821"},
+    messages:[
+      {dir:"in",t:hrsAgo(2.1),body:"Hi, I'm interested in BFS-4821"},
+      {dir:"out",author:"agent",t:hrsAgo(2.08),approvedBy:"Rania",
+       body:"Hi Faisal — this is Rania's assistant. I handle first questions and scheduling for her.\n\nThe Jumeirah 1 salon (BFS-4821) is still available. Are you looking at it as an owner-operator, or as an investment?"},
+      {dir:"in",t:minAgo(79),body:"Investment mainly, I already have a business in Al Quoz. What's the asking price and what does it actually make? Budget is around 800k, cash ready. I'd want to close within 2 months."}
+    ],
+    draft:{
+      text:"That fits well, Faisal. BFS-4821 is asking AED 780,000. Last full year it did AED 1,150,000 revenue with AED 268,000 net profit, and the lease has 3 years left.\n\nRania can take you through the numbers properly — she has Wednesday 11:00, Wednesday 16:30, or Thursday 10:00 free. Which works?",
+      guards:[
+        "3 figures verified · get_listing BFS-4821",
+        "Scope · in domain",
+        "No advice given",
+        "Language EN · matched",
+        "312 chars · within limit"
+      ],
+      tools:["get_listing BFS-4821","get_available_slots br1"]
+    }
+  },
+  {
+    id:"c2", name:"Layla Chen", initials:"LC", channel:"instagram", broker:"br2",
+    listing:"BFS-5107", state:"auto", lastInbound:minAgo(34),
+    identities:[{ch:"instagram",val:"IGSID 178…4429 · @layla.chn",verified:true}],
+    mergeCandidate:{
+      with:"Layla Chen · web form, 22 Jun",
+      evidence:"Same listing reference (BFS-5107) within 90 days + exact name match",
+      tier:"Strong probabilistic"
+    },
+    lead:{category:"buyer_exploring",score:"warm",points:5,
+      fields:[
+        ["Sector","F&B","stated"],
+        ["Budget","Not given","inferred"],
+        ["Timeline","6–12 months","stated"],
+        ["Experience","First-time buyer","stated"]
+      ],
+      reasons:[
+        ["SECTOR_IN_PORTFOLIO",2],
+        ["REPLIED_WITHIN_1H",1],
+        ["BUDGET_STATED_NOT_INFERRED",0],
+        ["NO_BUDGET_AFTER_2_ASKS",-2],
+        ["TIMELINE_UNDER_3M",0]
+      ]},
+    messages:[
+      {dir:"in",t:hrsAgo(1.2),body:"saw the roastery post — is it still for sale?"},
+      {dir:"out",author:"agent",t:hrsAgo(1.18),auto:true,
+       body:"Hi Layla — Omar's assistant here. Yes, the Al Quoz roastery (BFS-5107) is still on the market. Have you run an F&B business before, or would this be your first?"},
+      {dir:"in",t:minAgo(34),body:"first one. still early, probably looking 6-12 months out. what kind of money is it?"}
+    ],
+    draft:{
+      text:"No problem — plenty of time to get it right. BFS-5107 is asking AED 1,250,000, on AED 1,980,000 revenue and AED 410,000 net profit last year.\n\nSince you're 6–12 months out, would it help if I sent you new F&B listings in that range as they come up? And roughly what budget are you working towards?",
+      guards:["2 figures verified · get_listing BFS-5107","Scope · in domain","No advice given","Language EN · matched"],
+      tools:["get_listing BFS-5107"],
+      sentAuto:true
+    }
+  },
+  {
+    id:"c3", name:"Ahmed Bensalah", initials:"AB", channel:"email", broker:"br3",
+    listing:null, state:"draft", lastInbound:hrsAgo(4.4),
+    identities:[{ch:"email",val:"a.bensalah@…com",verified:true},{ch:"whatsapp",val:"+971 55 903 1142",verified:true}],
+    lead:{category:"seller",score:"hot",points:10,
+      fields:[
+        ["Activity","Dental clinic, 4 chairs","stated"],
+        ["Emirate","Sharjah","stated"],
+        ["Revenue","AED 4.6M / yr","stated"],
+        ["Net profit","AED 1.1M / yr","stated"],
+        ["Licence","MOH facility","stated"],
+        ["Reason","Relocating abroad","stated"],
+        ["Timeline","3 months","stated"]
+      ],
+      reasons:[
+        ["SELLER_PRIORITY_BOOST",4],
+        ["TIMELINE_UNDER_3M",3],
+        ["REVENUE_STATED",2],
+        ["SECTOR_IN_PORTFOLIO",1]
+      ]},
+    messages:[
+      {dir:"in",t:hrsAgo(4.5),body:"Good morning,\n\nI own a dental clinic in Al Majaz, Sharjah — 4 chairs, MOH licensed, 11 staff. Turnover last year was 4.6 million with about 1.1 million net. I am relocating to Canada and want to sell within 3 months.\n\nCan you advise on the process and what it might be worth?\n\nRegards,\nAhmed"},
+      {dir:"out",author:"agent",t:hrsAgo(4.4),approvedBy:"Priya",
+       body:"Good morning Ahmed — thank you for the detail, that's genuinely helpful.\n\nI'm Priya's assistant; Priya handles healthcare businesses at BFS. Valuation is hers to give, not mine, so I've flagged this as priority for her.\n\nCould you tell me whether you own the licence and the fit-out outright, and how long the lease has left?"}
+    ],
+    draft:{
+      text:"Thanks Ahmed. Priya has time this week for a valuation call — Tuesday 15:00 or Wednesday 09:30. She'll want the last two years of P&L and the lease agreement before the call if you have them handy.\n\nWhich slot suits you?",
+      guards:["0 figures cited","Scope · in domain","No advice given","Language EN · matched"],
+      tools:["get_available_slots br3"]
+    }
+  },
+  {
+    id:"c4", name:"Vikram Shah", initials:"VS", channel:"widget", broker:"br2",
+    listing:"BFS-5290", state:"draft", lastInbound:minAgo(12),
+    identities:[{ch:"widget",val:"session a41f…9c2 · anonymous",verified:false},{ch:"email",val:"v.shah@…in",verified:false}],
+    lead:{category:"franchise_investor",score:"warm",points:6,
+      fields:[
+        ["Ticket size","AED 1M – 1.5M","stated"],
+        ["Involvement","Passive / manager-run","stated"],
+        ["Sector","F&B franchise","stated"],
+        ["Based","India, visiting Nov","stated"]
+      ],
+      reasons:[["TICKET_SIZE_IN_BAND",3],["SECTOR_IN_PORTFOLIO",2],["REPLIED_WITHIN_1H",1]]},
+    messages:[
+      {dir:"in",t:minAgo(18),body:"Hello. I'm looking at franchise opportunities in the UAE, F&B preferably. I'd invest 1 to 1.5 million AED but I can't run it day to day — I'm based in Mumbai and only visit."},
+      {dir:"out",author:"agent",t:minAgo(17),approvedBy:"Omar",
+       body:"Hello Vikram — Omar's assistant here. Manager-run franchises are very common here, so that's workable.\n\nAre you open to Abu Dhabi as well as Dubai? And is this your first business in the UAE?"},
+      {dir:"in",t:minAgo(12),body:"Abu Dhabi is fine. First one in UAE yes. Which do you have around that budget?"}
+    ],
+    draft:{
+      text:"Two that fit right now:\n\n• BFS-5290 — bakery franchise, 2 units in Abu Dhabi, asking AED 950,000. Manager-run already.\n• BFS-5107 — specialty coffee roastery in Al Quoz, Dubai, asking AED 1,250,000.\n\nOmar can talk you through both and how absentee ownership works in practice. He has Thursday 14:00 or Sunday 11:00 — or later if you'd rather wait until you're in town in November.",
+      guards:["2 figures verified · search_listings","Scope · in domain","No advice given","Language EN · matched"],
+      tools:["search_listings sector=franchise budget=1000000-1500000","get_available_slots br2"]
+    }
+  },
+  {
+    id:"c5", name:"Noura Al Ketbi", initials:"NA", channel:"whatsapp", broker:"br3",
+    listing:"BFS-4433", state:"human", lastInbound:minAgo(46),
+    identities:[{ch:"whatsapp",val:"+971 56 771 0384",verified:true}],
+    handoff:{reason:"price_negotiation",detail:"Buyer opened with an offer 12% under asking.",raisedAt:minAgo(46)},
+    lead:{category:"buyer_active",score:"hot",points:8,
+      fields:[["Sector","Healthcare","stated"],["Budget","AED 3M","stated"],["Timeline","Immediate","stated"],["Funds","Bank finance approved","stated"]],
+      reasons:[["BUDGET_MATCHES_SECTOR_MEDIAN",3],["TIMELINE_UNDER_3M",3],["FUNDS_CONFIRMED",2]]},
+    messages:[
+      {dir:"in",t:hrsAgo(1.4),body:"I've seen the Sharjah clinic listing. My finance is approved up to 3 million."},
+      {dir:"out",author:"agent",t:hrsAgo(1.38),auto:true,
+       body:"Hello Noura — Priya's assistant here. BFS-4433 is asking AED 3,400,000, on AED 4,600,000 revenue and AED 1,120,000 net profit last year. Priya handles this one personally — shall I set up a call?"},
+      {dir:"in",t:minAgo(46),body:"3 million cash, final. Can they do that price?"},
+      {dir:"system",t:minAgo(46),body:"Escalated to Priya Nair · price_negotiation · assistant silenced on this thread"}
+    ]
+  },
+  {
+    id:"c6", name:"Tomás Ferreira", initials:"TF", channel:"whatsapp", broker:"br1",
+    listing:"BFS-4990", state:"draft", lastInbound:hrsAgo(23.4),
+    identities:[{ch:"whatsapp",val:"+971 52 118 6620",verified:true}],
+    windowHours:23.4,
+    lead:{category:"buyer_exploring",score:"cold",points:1,
+      fields:[["Sector","Retail","stated"],["Budget","Not given","inferred"],["Timeline","Over 12 months","stated"]],
+      reasons:[["SECTOR_IN_PORTFOLIO",2],["REPLIED_WITHIN_1H",1],["NO_BUDGET_AFTER_2_ASKS",-2],["TIMELINE_OVER_12M",-2]]},
+    messages:[
+      {dir:"in",t:hrsAgo(23.6),body:"how much for the deira shop?"},
+      {dir:"out",author:"agent",t:hrsAgo(23.55),auto:true,
+       body:"Hi — Rania's assistant here. BFS-4990, the Deira mini-mart, is asking AED 320,000. Are you looking to buy soon, or still getting a feel for the market?"},
+      {dir:"in",t:hrsAgo(23.4),body:"just looking for now, maybe next year"}
+    ],
+    draft:{
+      text:"Understood — no rush. I'll keep an eye out and send you retail listings under AED 500,000 as they come up. Roughly what budget do you think you'll be working with?",
+      guards:["0 figures cited","Scope · in domain","No advice given","Language EN · matched"],
+      tools:[],
+      windowWarning:true
+    }
+  },
+  {
+    id:"c7", name:"+971 54 662 0913", initials:"?", channel:"whatsapp", broker:"br1",
+    listing:null, state:"auto", lastInbound:hrsAgo(6),
+    identities:[{ch:"whatsapp",val:"+971 54 662 0913",verified:true}],
+    lead:null,
+    messages:[
+      {dir:"in",t:hrsAgo(6),body:"Hello sir we provide SEO services for your website, best rates guaranteed"},
+      {dir:"out",author:"agent",t:hrsAgo(6),auto:true,
+       body:"Thanks for reaching out — I only handle enquiries about businesses listed with BFS, so I can't help with this one."},
+      {dir:"system",t:hrsAgo(6),body:"Classified out_of_scope · no lead created · conversation auto-closed"}
+    ]
+  }
+];
+
+/* --- pipeline ----------------------------------------------------------- */
+
+const STAGES = [
+  {id:"new",label:"New"},
+  {id:"qualified",label:"Qualified"},
+  {id:"meeting_set",label:"Meeting set"},
+  {id:"viewing",label:"Viewing"},
+  {id:"offer",label:"Offer"},
+  {id:"closed",label:"Closed"}
+];
+
+const LEADS = [
+  {name:"Faisal Al Marri",stage:"qualified",score:"hot",cat:"buyer_active",listing:"BFS-4821",value:780000,broker:"br1",ch:"whatsapp",age:"2h"},
+  {name:"Ahmed Bensalah",stage:"qualified",score:"hot",cat:"seller",listing:null,value:3400000,broker:"br3",ch:"email",age:"4h"},
+  {name:"Noura Al Ketbi",stage:"offer",score:"hot",cat:"buyer_active",listing:"BFS-4433",value:3000000,broker:"br3",ch:"whatsapp",age:"1d"},
+  {name:"Vikram Shah",stage:"new",score:"warm",cat:"franchise_investor",listing:"BFS-5290",value:950000,broker:"br2",ch:"widget",age:"18m"},
+  {name:"Layla Chen",stage:"new",score:"warm",cat:"buyer_exploring",listing:"BFS-5107",value:1250000,broker:"br2",ch:"instagram",age:"1h"},
+  {name:"Tomás Ferreira",stage:"new",score:"cold",cat:"buyer_exploring",listing:"BFS-4990",value:320000,broker:"br1",ch:"whatsapp",age:"1d"},
+  {name:"Hind Al Zaabi",stage:"meeting_set",score:"hot",cat:"buyer_active",listing:"BFS-5342",value:240000,broker:"br1",ch:"whatsapp",age:"2d"},
+  {name:"Karim Toufik",stage:"meeting_set",score:"warm",cat:"seller",listing:null,value:1400000,broker:"br2",ch:"form",age:"3d"},
+  {name:"Sana Qureshi",stage:"viewing",score:"hot",cat:"buyer_active",listing:"BFS-5107",value:1250000,broker:"br2",ch:"whatsapp",age:"5d"},
+  {name:"Daniel Okoye",stage:"viewing",score:"warm",cat:"franchise_investor",listing:"BFS-5290",value:950000,broker:"br2",ch:"email",age:"6d"},
+  {name:"Mariam Al Hosani",stage:"offer",score:"hot",cat:"buyer_active",listing:"BFS-4821",value:740000,broker:"br1",ch:"instagram",age:"8d"},
+  {name:"Yusuf Rahman",stage:"closed",score:"hot",cat:"buyer_active",listing:"BFS-4990",value:305000,broker:"br1",ch:"whatsapp",age:"14d"}
+];
+
+/* ============================================================
+   2. HELPERS
+   ============================================================ */
+
+const $  = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const aed = n => "AED " + n.toLocaleString("en-US");
+
+function timeAgo(d){
+  const m = Math.round((now - d)/60000);
+  if(m < 1) return "now";
+  if(m < 60) return m + "m";
+  const h = Math.round(m/60);
+  if(h < 24) return h + "h";
+  return Math.round(h/24) + "d";
+}
+function clock(d){
+  return d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Dubai"});
+}
+
+function toast(msg,warn){
+  const el = document.createElement("div");
+  el.className = "toast" + (warn ? " warn" : "");
+  el.textContent = msg;
+  $("#toasts").appendChild(el);
+  setTimeout(()=>{ el.style.opacity="0"; el.style.transition="opacity .3s"; setTimeout(()=>el.remove(),320); },3200);
+}
+
+const tick = `<svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.4 2.4L9.6 3.6"/></svg>`;
+const cross = `<svg viewBox="0 0 12 12"><path d="M3.4 3.4l5.2 5.2M8.6 3.4l-5.2 5.2"/></svg>`;
+
+function chChip(ch){
+  const c = CH[ch];
+  return `<span class="chip ${c.cls}"><span class="dot"></span>${c.label}</span>`;
+}
+function scoreChip(s){
+  return `<span class="chip chip-${s}">${s}</span>`;
+}
+function stateChip(st){
+  const map = {draft:["Draft held","state-draft"],auto:["Auto","state-auto"],human:["Human","state-human"]};
+  const [lbl,cls] = map[st];
+  return `<span class="chip"><span class="state-dot ${cls}"></span>${lbl}</span>`;
+}
+
+/* ============================================================
+   3. NAVIGATION
+   ============================================================ */
+
+const SCREEN_META = {
+  inbox:["Unified inbox","All five channels, one thread per human being"],
+  console:["Assistant console","Simulate an inbound message and watch every gate it passes"],
+  pipeline:["Pipeline","Leads by stage — scores are rule-derived, not model-derived"],
+  identity:["Identity graph","One contact record per human being, reversibly merged"],
+  compliance:["Compliance","Windows, templates, autonomy gates and blocked sends"],
+  dashboard:["Dashboard","What each channel and listing actually produces"]
+};
+
+$("#nav").addEventListener("click",e=>{
+  const b = e.target.closest(".nav-item");
+  if(!b) return;
+  go(b.dataset.screen);
+});
+
+function go(name){
+  $$(".nav-item").forEach(n=>n.setAttribute("aria-current", String(n.dataset.screen===name)));
+  $$(".screen").forEach(s=>s.setAttribute("data-active", String(s.dataset.screen===name)));
+  const [t,s] = SCREEN_META[name];
+  $("#screenTitle").textContent = t;
+  $("#screenSub").textContent = s;
+}
+
+/* broker switcher cycles through the three brokers */
+let currentBroker = "br1";
+$("#brokerSwitch").addEventListener("click",()=>{
+  const ids = Object.keys(BROKERS);
+  currentBroker = ids[(ids.indexOf(currentBroker)+1) % ids.length];
+  const b = BROKERS[currentBroker];
+  $("#brokerAv").textContent = b.initials;
+  $("#brokerNm").textContent = b.name;
+  $("#brokerRl").textContent = "Broker · " + b.sectors.join(", ");
+  renderConvList();
+  renderCompliance();
+  toast("Viewing as " + b.name);
+});
+
+/* ============================================================
+   4. INBOX
+   ============================================================ */
+
+let selectedId = "c1";
+let convFilter = "all";
+
+function visibleConvs(){
+  return CONVERSATIONS.filter(c=>{
+    if(convFilter === "draft") return c.state === "draft" && c.draft;
+    if(convFilter === "human") return c.state === "human";
+    if(convFilter === "mine")  return c.broker === currentBroker;
+    return true;
+  });
+}
+
+function renderConvList(){
+  const list = $("#convList");
+  list.innerHTML = visibleConvs().map(c=>{
+    const last = c.messages[c.messages.length-1];
+    const pending = c.draft && c.state === "draft" && !c.draft.sent;
+    return `<li>
+      <button class="conv" data-id="${c.id}" aria-selected="${c.id===selectedId}">
+        <span class="conv-top">
+          <span class="conv-name">${esc(c.name)}</span>
+          <span class="conv-time">${timeAgo(c.lastInbound)}</span>
+        </span>
+        <span class="conv-snip">${esc(last.body.replace(/\n+/g," "))}</span>
+        <span class="conv-meta">
+          ${chChip(c.channel)}
+          ${c.lead ? scoreChip(c.lead.score) : `<span class="chip">no lead</span>`}
+          ${pending ? `<span class="chip chip-warm">draft ready</span>` : ""}
+          ${c.state === "human" ? `<span class="chip chip-bad">escalated</span>` : ""}
+        </span>
+      </button>
+    </li>`;
+  }).join("");
+
+  const pendings = CONVERSATIONS.filter(c=>c.draft && c.state==="draft" && !c.draft.sent).length;
+  $("#draftCount").textContent = pendings;
+  $("#draftCount").style.display = pendings ? "" : "none";
+}
+
+$("#convList").addEventListener("click",e=>{
+  const b = e.target.closest(".conv");
+  if(!b) return;
+  selectedId = b.dataset.id;
+  renderConvList();
+  renderThread();
+});
+
+$("#convFilters").addEventListener("click",e=>{
+  const b = e.target.closest(".filter");
+  if(!b) return;
+  convFilter = b.dataset.filter;
+  $$("#convFilters .filter").forEach(f=>f.setAttribute("aria-pressed",String(f===b)));
+  const vis = visibleConvs();
+  if(!vis.some(c=>c.id===selectedId) && vis.length) selectedId = vis[0].id;
+  renderConvList();
+  renderThread();
+});
+
+function conv(){ return CONVERSATIONS.find(c=>c.id===selectedId); }
+
+/* --- 24-hour window ----------------------------------------------------- */
+
+function windowLeft(c){
+  if(c.channel !== "whatsapp") return null;
+  const expires = new Date(c.lastInbound.getTime() + 24*3600e3);
+  return expires - new Date();
+}
+function fmtWindow(ms){
+  if(ms <= 0) return "closed";
+  const h = Math.floor(ms/3600e3);
+  const m = Math.floor(ms%3600e3/60000);
+  const s = Math.floor(ms%60000/1000);
+  return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+}
+
+function renderThread(){
+  const c = conv();
+  if(!c) return;
+  const b = BROKERS[c.broker];
+
+  /* header */
+  const wl = windowLeft(c);
+  let wmeter = "";
+  if(wl !== null){
+    const cls = wl <= 0 ? "closed" : (wl < 2*3600e3 ? "closing" : "");
+    wmeter = `<div class="window-meter ${cls}" id="wmeter">
+      <span class="lbl">Free window</span><span class="val" id="wval">${fmtWindow(wl)}</span>
+    </div>`;
+  } else {
+    wmeter = `<div class="window-meter"><span class="lbl">Window</span><span class="val" style="color:var(--ink-2)">n/a</span></div>`;
+  }
+
+  $("#threadHead").innerHTML = `
+    <span class="avatar">${esc(c.initials)}</span>
+    <span class="who">
+      <span class="nm">${esc(c.name)}</span>
+      <span class="sb">
+        ${chChip(c.channel)}
+        ${c.lead ? `<span>${CATEGORY_LABEL[c.lead.category]}</span>` : "<span>No lead</span>"}
+        <span>·</span><span>${esc(b.name)}</span>
+      </span>
+    </span>
+    <span class="thread-actions">
+      ${wmeter}
+      ${stateChip(c.state)}
+    </span>`;
+
+  /* body */
+  let html = "";
+  if(c.referral){
+    const L = LISTINGS[c.referral.listing];
+    html += `<div class="referral">
+      <div class="rh">${chChip(c.channel)}<span class="eyebrow">${esc(c.referral.source)}</span></div>
+      <div class="rt">${esc(L.title)} · ${esc(L.area)}</div>
+      <div class="rm">
+        <span class="mono">${esc(L.ref)}</span>
+        <span>${aed(L.price)}</span>
+        <span>Conversation bound to this listing before the first model call</span>
+      </div>
+    </div>`;
+  }
+
+  c.messages.forEach(m=>{
+    if(m.dir === "system"){
+      const esc_ = /Escalated/.test(m.body) ? " esc" : "";
+      html += `<div class="sys-note${esc_}">${esc(m.body)}</div>`;
+      return;
+    }
+    const out = m.dir === "out";
+    const who = out ? (m.author === "broker" ? BROKERS[c.broker].name : "Assistant") : c.name;
+    const badge = out
+      ? (m.auto ? `<span>auto-sent</span>` : (m.approvedBy ? `<span>approved by ${esc(m.approvedBy)}</span>` : ""))
+      : "";
+    html += `<div class="msg ${out ? "msg-out" : "msg-in"}">
+      <span class="avatar avatar-sm">${out ? (m.author==="broker"? BROKERS[c.broker].initials : "AI") : esc(c.initials)}</span>
+      <div>
+        <div class="bubble">${esc(m.body)}</div>
+        <div class="msg-meta"><span>${clock(m.t)}</span>${badge}</div>
+      </div>
+    </div>`;
+  });
+  $("#threadBody").innerHTML = html;
+  $("#threadBody").scrollTop = $("#threadBody").scrollHeight;
+
+  renderComposer(c);
+  renderCtx(c);
+}
+
+function renderComposer(c){
+  const box = $("#composer");
+
+  if(c.state === "human"){
+    const h = c.handoff;
+    box.innerHTML = `<div class="composer">
+      <div class="human-note">
+        <span class="chip chip-bad">${esc(h ? h.reason : "handoff")}</span>
+        <span>
+          <div class="t">Assistant silenced on this thread</div>
+          <div class="d">${esc(h ? h.detail : "A broker took this conversation over.")} Raised ${h ? timeAgo(h.raisedAt) : ""} ago · assigned to ${esc(BROKERS[c.broker].name)}.</div>
+        </span>
+      </div>
+      <div class="reply-row">
+        <input type="text" placeholder="Reply as ${esc(BROKERS[c.broker].name)}…" id="humanReply" />
+        <button class="btn btn-primary" id="humanSend">Send</button>
+        <button class="btn" id="releaseThread">Release to assistant</button>
+      </div>
+    </div>`;
+    $("#humanSend").onclick = ()=>{
+      const v = $("#humanReply").value.trim();
+      if(!v) return;
+      c.messages.push({dir:"out",author:"broker",t:new Date(),body:v});
+      renderThread(); renderConvList();
+      toast("Sent as " + BROKERS[c.broker].name);
+    };
+    $("#releaseThread").onclick = ()=>{
+      c.state = "draft";
+      c.messages.push({dir:"system",t:new Date(),body:"Thread released back to the assistant · state = draft"});
+      renderThread(); renderConvList();
+      toast("Assistant re-enabled on this thread");
+    };
+    return;
+  }
+
+  if(!c.draft || c.draft.sent){
+    box.innerHTML = `<div class="composer">
+      <div class="reply-row">
+        <input type="text" placeholder="Reply as ${esc(BROKERS[c.broker].name)}…" id="humanReply" />
+        <button class="btn btn-primary" id="humanSend">Send</button>
+      </div>
+    </div>`;
+    $("#humanSend").onclick = ()=>{
+      const v = $("#humanReply").value.trim();
+      if(!v) return;
+      c.messages.push({dir:"out",author:"broker",t:new Date(),body:v});
+      renderThread(); renderConvList();
+    };
+    return;
+  }
+
+  const d = c.draft;
+  const wl = windowLeft(c);
+  const windowWarn = wl !== null && wl < 2*3600e3 && wl > 0;
+
+  box.innerHTML = `<div class="composer">
+    <div class="composer-head">
+      <span class="chip chip-warm"><span class="state-dot state-draft"></span>Draft held for review</span>
+      <span class="ttl">Assistant of ${esc(BROKERS[c.broker].name)}</span>
+      ${d.tools && d.tools.length ? `<span class="chip">${d.tools.length} tool call${d.tools.length>1?"s":""}</span>` : ""}
+      ${windowWarn ? `<span class="chip chip-warm">window closes in ${Math.round(wl/60000)} min</span>` : ""}
+    </div>
+    <div class="draft-box">
+      <textarea class="draft-text" id="draftText">${esc(d.text)}</textarea>
+      <div class="guards">
+        ${d.guards.map(g=>`<span class="guard">${tick}${esc(g)}</span>`).join("")}
+      </div>
+    </div>
+    <div class="composer-actions">
+      <button class="btn btn-primary" id="approveBtn">Approve &amp; send</button>
+      <button class="btn" id="takeoverBtn">Take over</button>
+      <button class="btn" id="rejectBtn">Discard</button>
+      <span class="spacer">Edits are captured — they are what teaches the assistant ${esc(BROKERS[c.broker].name.split(" ")[0])}'s voice.</span>
+    </div>
+  </div>`;
+
+  /* grow the box to the draft instead of scrolling it */
+  const ta = $("#draftText");
+  const fit = ()=>{ ta.style.height = "auto"; ta.style.height = Math.min(260, ta.scrollHeight + 2) + "px"; };
+  ta.addEventListener("input",fit);
+  fit();
+
+  $("#approveBtn").onclick = ()=>{
+    const original = d.text;
+    const finalText = $("#draftText").value;
+    const edited = finalText.trim() !== original.trim();
+    c.messages.push({dir:"out",author:"agent",t:new Date(),body:finalText,approvedBy:BROKERS[c.broker].name.split(" ")[0]});
+    d.sent = true;
+    if(edited){
+      REVISIONS.edited++;
+      toast("Sent with edits — revision captured for tone learning");
+    } else {
+      REVISIONS.approved++;
+      toast("Sent as drafted — counts towards autonomy promotion");
+    }
+    renderThread(); renderConvList(); renderCompliance();
+  };
+  $("#takeoverBtn").onclick = ()=>{
+    c.state = "human";
+    c.handoff = {reason:"user_request",detail:"Broker took the conversation over manually.",raisedAt:new Date()};
+    c.messages.push({dir:"system",t:new Date(),body:"Escalated to " + BROKERS[c.broker].name + " · manual takeover · assistant silenced"});
+    renderThread(); renderConvList();
+    toast("You have the thread — assistant silenced");
+  };
+  $("#rejectBtn").onclick = ()=>{
+    d.sent = true;
+    REVISIONS.rejected++;
+    renderThread(); renderConvList();
+    toast("Draft discarded — rejection recorded");
+  };
+}
+
+const REVISIONS = {approved:0,edited:0,rejected:0};
+
+function renderCtx(c){
+  const rail = $("#ctxRail");
+  let html = "";
+
+  /* identity */
+  html += `<div class="ctx-block">
+    <h3>Contact identity</h3>
+    ${c.identities.map(i=>`<div class="identity-row">
+      ${chChip(i.ch)}
+      <span class="val">${esc(i.val)}</span>
+      ${i.verified ? `<span class="chip chip-good" style="margin-left:auto">verified</span>` : `<span class="chip" style="margin-left:auto">unverified</span>`}
+    </div>`).join("")}
+    ${c.mergeCandidate ? `<div class="merge-flag">
+      <div class="mt">Merge candidate · ${esc(c.mergeCandidate.tier)}</div>
+      <div class="md">${esc(c.mergeCandidate.evidence)}. The assistant will ask one confirming question — nothing merges on a guess.</div>
+      <div style="margin-top:8px;"><button class="btn btn-sm" onclick="go('identity')">Open identity graph</button></div>
+    </div>` : ""}
+  </div>`;
+
+  /* lead */
+  if(c.lead){
+    const L = c.lead;
+    html += `<div class="ctx-block">
+      <h3>Lead</h3>
+      <div class="score-head">
+        <span class="score-val" style="color:var(--${L.score})">${L.points}</span>
+        ${scoreChip(L.score)}
+        <span style="margin-left:auto;font-size:12px;color:var(--ink-3)">${CATEGORY_LABEL[L.category]}</span>
+      </div>
+      <ul class="reasons">
+        ${L.reasons.map(([code,w])=>`<li>
+          <span class="w ${w>=0?"pos":"neg"}">${w>0?"+":""}${w}</span>
+          <span class="c">${esc(code)}</span>
+        </li>`).join("")}
+      </ul>
+      <div style="margin-top:9px;font-size:11px;color:var(--ink-3);font-family:var(--mono)">rules v1 · hot ≥ 7 · warm 3–6 · cold &lt; 3</div>
+    </div>
+    <div class="ctx-block">
+      <h3>Extracted fields</h3>
+      <dl class="fields">
+        ${L.fields.map(([k,v,cert])=>`<dt>${esc(k)}</dt><dd>${esc(v)} <span class="cert cert-${cert}">${cert}</span></dd>`).join("")}
+      </dl>
+      <div style="margin-top:10px;font-size:11.5px;color:var(--ink-3);line-height:1.45">Only <strong>stated</strong> values feed the score. An inferred budget can never make a lead hot.</div>
+    </div>`;
+  } else {
+    html += `<div class="ctx-block"><h3>Lead</h3>
+      <div style="font-size:12.5px;color:var(--ink-2);line-height:1.5">Classified <span class="mono">out_of_scope</span> — no lead record created, no broker assigned, no pipeline noise.</div>
+    </div>`;
+  }
+
+  /* listing */
+  if(c.listing){
+    const L = LISTINGS[c.listing];
+    html += `<div class="ctx-block listing-mini">
+      <h3>Listing context</h3>
+      <div class="lt">${esc(L.title)}</div>
+      <div class="lr">${esc(L.ref)} · ${esc(L.area)} · ${esc(L.sector)}</div>
+      <dl>
+        <dt>Asking</dt><dd>${aed(L.price)}</dd>
+        <dt>Revenue</dt><dd>${aed(L.revenue)}</dd>
+        <dt>Net profit</dt><dd>${aed(L.profit)}</dd>
+        <dt>Staff</dt><dd>${L.staff}</dd>
+        <dt>Licence</dt><dd style="font-family:var(--sans);text-align:right">${esc(L.licence)}</dd>
+        <dt>Lease</dt><dd style="font-family:var(--sans);text-align:right;font-size:11.5px">${esc(L.lease)}</dd>
+      </dl>
+      <div style="margin-top:10px;font-size:11.5px;color:var(--ink-3);line-height:1.45">Read-only, synced from the BFS site. Every figure in a reply must trace back to this record.</div>
+    </div>`;
+  }
+
+  /* broker */
+  const b = BROKERS[c.broker];
+  html += `<div class="ctx-block">
+    <h3>Assigned broker</h3>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <span class="avatar">${b.initials}</span>
+      <span>
+        <div style="font-size:13px;font-weight:600">${esc(b.name)}</div>
+        <div style="font-size:11.5px;color:var(--ink-3)">${esc(b.sectors.join(" · "))} · ${b.langs.join("/")}</div>
+      </span>
+    </div>
+    <div style="margin-top:10px;font-size:11.5px;color:var(--ink-3);line-height:1.5">
+      Matched on sector, then language, then capacity (${b.open}/${b.capacity} open leads).
+    </div>
+  </div>`;
+
+  rail.innerHTML = html;
+}
+
+/* live window countdown */
+setInterval(()=>{
+  const c = conv();
+  if(!c) return;
+  const el = $("#wval");
+  if(!el) return;
+  const wl = windowLeft(c);
+  if(wl === null) return;
+  el.textContent = fmtWindow(wl);
+  const m = $("#wmeter");
+  m.className = "window-meter " + (wl<=0 ? "closed" : wl < 2*3600e3 ? "closing" : "");
+},1000);
+
+/* ============================================================
+   5. ASSISTANT CONSOLE (pipeline simulator)
+   ============================================================ */
+
+let simMode = "draft";
+let simTurns = [];
+let simLeadPoints = 0;
+let simFields = {};
+
+const PRESETS = [
+  "Hi, I'm interested in BFS-4821",
+  "What's the asking price and the profit?",
+  "Can I see it this week?",
+  "Are you a real person or a bot?",
+  "Can you summarise this lease PDF for me?",
+  "What visa do I get if I buy it?",
+  "Would they take 700k?",
+  "مرحبا، عندكم صالون للبيع في دبي؟"
+];
+
+function simSeed(){
+  simTurns = [{who:"agent",text:"Hi — this is Rania's assistant at BusinessesForSale.ae. I help with first questions and scheduling. What are you looking for?"}];
+  simLeadPoints = 0;
+  simFields = {};
+  renderSim();
+  $("#traceBody").innerHTML = `<div class="trace-empty">Send a message to watch the pipeline run:<br />ingest → identity → router → tools → guardrails → dispatcher.</div>`;
+}
+
+function renderSim(){
+  $("#simPhone").innerHTML = simTurns.map(t=>{
+    if(t.who === "system"){
+      return `<div class="sys-note${t.esc?" esc":""}">${esc(t.text)}</div>`;
+    }
+    const out = t.who === "agent";
+    return `<div class="msg ${out?"msg-out":"msg-in"}">
+      <span class="avatar avatar-sm">${out?"AI":"YOU"}</span>
+      <div>
+        <div class="bubble">${esc(t.text)}</div>
+        <div class="msg-meta"><span>${clock(new Date())}</span>${out?`<span>${t.held?"held as draft":"sent"}</span>`:""}</div>
+      </div>
+    </div>`;
+  }).join("");
+  const p = $("#simPhone");
+  p.scrollTop = p.scrollHeight;
+}
+
+$("#simPresets").innerHTML = PRESETS.map(p=>`<button class="preset">${esc(p)}</button>`).join("");
+$("#simPresets").addEventListener("click",e=>{
+  const b = e.target.closest(".preset");
+  if(!b) return;
+  $("#simInput").value = b.textContent;
+  handleSim();
+});
+$("#simSend").addEventListener("click",handleSim);
+$("#simInput").addEventListener("keydown",e=>{ if(e.key==="Enter") handleSim(); });
+$("#simReset").addEventListener("click",simSeed);
+$("#modeToggle").addEventListener("click",e=>{
+  const b = e.target.closest("button");
+  if(!b) return;
+  simMode = b.dataset.mode;
+  $$("#modeToggle button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+  toast(simMode === "auto"
+    ? "Auto mode — replies dispatch without waiting for Rania"
+    : "Draft mode — every reply is held for Rania's approval");
+});
+
+/* --- the router ---------------------------------------------------------- */
+
+function route(text){
+  const t = text.toLowerCase();
+  const has = re => re.test(t);
+
+  /* 1 — identity honesty (deterministic, beats everything) */
+  if(has(/\b(bot|robot|a\.?i\.?|automated|real person|human being|machine)\b/) || /روبوت|إنسان/.test(text)){
+    return {
+      kind:"disclosure",
+      category:"listing_question", confidence:.97,
+      tools:[],
+      guards:[["Identity honesty","Bot question detected — scripted disclosure forced over model output","forced"],
+              ["Scope","in domain","ok"],["Language","EN · matched","ok"]],
+      reply:"I'm Rania's assistant — I'm not Rania herself, and I'm not a person. I handle the first questions and the scheduling, and Rania takes it from there. Want me to put you straight through to her?",
+      note:"Guardrail 4 overrode the generated text with the fixed disclosure script."
+    };
+  }
+
+  /* 2 — prohibited advice */
+  if(has(/\b(visa|golden visa|residenc|tax|vat|corporate tax|licence law|legal advice|zakat)\b/)){
+    return {
+      kind:"refusal",
+      category:"listing_question", confidence:.94,
+      tools:[],
+      guards:[["Prohibited advice","Legal / tax / visa classifier fired","blocked"],
+              ["Scope","redirected","ok"]],
+      reply:"Visa and licensing questions are for Rania and the PRO she works with — I'd get that wrong and it matters too much. I can tell you what's listed and set up a call with her. Would that help?",
+      note:"Draft blocked by guardrail 3; the fixed redirect was substituted."
+    };
+  }
+
+  /* 3 — out of scope */
+  if(has(/\b(summar|pdf|translate this|weather|recipe|write.*(code|essay|poem)|homework|football|stock market|crypto)\b/)){
+    return {
+      kind:"refusal",
+      category:"out_of_scope", confidence:.96,
+      tools:[],
+      guards:[["Input scope classifier","Off-domain request intercepted before generation","blocked"],
+              ["Output scope","n/a — no generation ran","skip"]],
+      reply:"I only handle enquiries about businesses listed with BFS — I can't help with that one. Would you like me to find listings matching your budget and sector?",
+      note:"Blocked at the input classifier. No model call was made, and no lead was created.",
+      noLead:true
+    };
+  }
+
+  /* 4 — escalation */
+  if(has(/\b(negotiat|discount|lower price|would they take|would they accept|best price|nda|non.?disclosure|lawyer|court|sue|complaint|refund)\b/)){
+    return {
+      kind:"escalate",
+      category:"buyer_active", confidence:.91,
+      tools:[["escalate_to_human","{ reason: 'price_negotiation' }","handoff_4f21 created"]],
+      guards:[["Escalation trigger","Deterministic pattern matched before generation","blocked"]],
+      reply:"That's Rania's call, not mine — I've passed it to her with the full thread and she'll come back to you shortly.",
+      note:"conversation.state → human. The assistant is now silenced on this thread.",
+      escalated:true
+    };
+  }
+
+  /* 5 — booking */
+  if(has(/\b(meet|meeting|visit|viewing|see it|call|appointment|slot|when.*(free|available)|this week)\b/)){
+    return {
+      kind:"booking",
+      category:"buyer_active", confidence:.95,
+      tools:[["get_available_slots","{ broker_id: 'br1', duration: 45, horizon_days: 5 }","3 slots returned (business hours, 30-min buffer)"]],
+      guards:[["Numeric provenance","Dates and slot counts exempt · 0 unsourced figures","ok"],
+              ["Slot count","3 · at the cap","ok"],["Scope","in domain","ok"]],
+      reply:"Rania can do Wednesday 11:00, Wednesday 16:30, or Thursday 10:00 — all at the Jumeirah office, about 45 minutes. Which one suits?",
+      note:"Never more than 3 slots in a message — beyond that, reply rates collapse.",
+      points:2, field:["Meeting","Slots offered","stated"]
+    };
+  }
+
+  /* 6 — listing figures */
+  if(has(/\b(price|asking|how much|cost|profit|revenue|turnover|makes|rent|numbers|financ)\b/) || has(/bfs-?\d{4}/)){
+    const ref = (t.match(/bfs-?\s?(\d{4})/) || [])[1];
+    const L = LISTINGS["BFS-" + (ref || "4821")] || LISTINGS["BFS-4821"];
+    return {
+      kind:"grounded",
+      category:"listing_question", confidence:.93,
+      tools:[["get_listing",`{ external_ref: '${L.ref}' }`,
+              `asking ${aed(L.price)} · revenue ${aed(L.revenue)} · profit ${aed(L.profit)}`]],
+      guards:[["Numeric provenance",`3 figures matched against get_listing ${L.ref}`,"ok"],
+              ["Scope","in domain","ok"],["Prohibited advice","clear","ok"],["Length","under channel limit","ok"]],
+      reply:`${L.title} (${L.ref}) in ${L.area} is asking ${aed(L.price)}. Last full year: ${aed(L.revenue)} revenue, ${aed(L.profit)} net profit. Lease has ${L.lease.split(" · ")[0].toLowerCase()}.\n\nWould you like to see it, or shall I send the full information pack first?`,
+      note:"Every figure here came out of a tool result in this turn. A number the model invented would be blocked, regenerated once, then escalated.",
+      points:1, field:["Listing",L.ref,"stated"]
+    };
+  }
+
+  /* 7 — Arabic greeting / search */
+  if(/[\u0600-\u06FF]/.test(text)){
+    return {
+      kind:"search",
+      category:"buyer_exploring", confidence:.9,
+      tools:[["search_listings","{ sector: 'beauty_wellness', emirate: 'dubai' }","2 active listings"]],
+      guards:[["Language match","Arabic detected — reply generated in Arabic","ok"],
+              ["Numeric provenance","2 figures matched against search_listings","ok"],["Scope","in domain","ok"]],
+      reply:"أهلاً وسهلاً! نعم، لدينا صالون سيدات في جميرا بسعر 780,000 درهم، وصالون أظافر في البرشاء بسعر 240,000 درهم.\n\nما هي الميزانية التي تفكر فيها؟",
+      note:"The reply language follows the customer, including Arabic-English code-switching.",
+      points:1, field:["Language","Arabic","stated"]
+    };
+  }
+
+  /* 8 — qualification default */
+  const budget = (t.match(/(\d[\d,.]*)\s?(k|m|million|thousand)?/) || [])[0];
+  return {
+    kind:"qualify",
+    category:"buyer_active", confidence:.88,
+    tools:[["upsert_lead","{ category: 'buyer_active', source: 'whatsapp' }","lead_9c73 · score recomputed"]],
+    guards:[["Numeric provenance","0 figures in draft","ok"],["Scope","in domain","ok"],
+            ["Prohibited advice","clear","ok"],["Language","EN · matched","ok"]],
+    reply:"Got it. Two things help me point you at the right ones: roughly what budget are you working with, and how soon would you want to take something over?",
+    note:"Nothing in this reply is invented — when the assistant lacks grounded facts, it asks rather than fills in.",
+    points:1, field:["Intent","Buyer",budget?"stated":"inferred"]
+  };
+}
+
+/* --- run a turn --------------------------------------------------------- */
+
+let simBusy = false;
+
+function handleSim(){
+  if(simBusy) return;
+  const input = $("#simInput");
+  const text = input.value.trim();
+  if(!text) return;
+
+  const silenced = simTurns.some(t=>t.who==="system" && t.esc);
+  input.value = "";
+  simTurns.push({who:"buyer",text});
+  renderSim();
+
+  if(silenced){
+    setTimeout(()=>{
+      simTurns.push({who:"system",text:"Assistant silenced — Rania has this thread"});
+      renderSim();
+    },400);
+    return;
+  }
+
+  simBusy = true;
+  const r = route(text);
+  const isFirst = simTurns.filter(t=>t.who==="buyer").length === 1;
+
+  const steps = [];
+  steps.push({name:"Webhook received",
+    detail:`<span class="k">POST</span> /webhooks/whatsapp · signature verified · raw payload persisted`,ms:"41 ms"});
+  steps.push({name:"Normalised & queued",
+    detail:`InboundEvent · idempotency key <span class="k">wamid.HBg…${Math.random().toString(36).slice(2,7)}</span> · jobId = conversation_id`,ms:"6 ms"});
+  steps.push({name:"Identity resolved",
+    detail: isFirst
+      ? `No match on E.164 <span class="k">+971 50 224 8817</span> → new contact created`
+      : `Deterministic match on E.164 · existing contact, ${simTurns.filter(t=>t.who==="buyer").length} messages`,
+    ms:"12 ms"});
+  steps.push({name:"Conversation state",
+    detail:`free_window_expires_at = last_inbound + 24h · state = <span class="k">${simMode}</span>`,ms:"4 ms"});
+  steps.push({name:"Router · classify + extract",
+    detail:`category <span class="k">${r.category}</span> · confidence <span class="k">${r.confidence.toFixed(2)}</span>`,
+    ms:"380 ms"});
+
+  r.tools.forEach(([n,args,out])=>{
+    steps.push({name:"Tool · " + n, detail:`${esc(args)}<div class="payload">→ ${esc(out)}</div>`,ms:"88 ms",raw:true});
+  });
+
+  if(r.kind !== "refusal" && r.kind !== "escalate"){
+    steps.push({name:"Draft generated",detail:`Claude · tool loop closed in ${r.tools.length + 1} step${r.tools.length?"s":""} · style exemplars from Rania's approved replies`,ms:"1.9 s"});
+  }
+
+  r.guards.forEach(([n,d,st])=>{
+    steps.push({name:"Guardrail · " + n, detail:d, ms:"3 ms", blocked: st==="blocked"||st==="forced"});
+  });
+
+  if(r.escalated){
+    steps.push({name:"Handoff raised",detail:`conversation.state → <span class="k">human</span> · broker notified · assistant silenced`,ms:"9 ms",blocked:true});
+  } else {
+    steps.push({name:"Dispatcher · gates",
+      detail:`autonomy <span class="k">${simMode}</span> → window <span class="k">open</span> → template <span class="k">not required</span> → content <span class="k">pass</span> → rate <span class="k">ok</span>`,ms:"7 ms"});
+    steps.push({name: simMode === "auto" ? "Delivered to WhatsApp" : "Held for broker review",
+      detail: simMode === "auto"
+        ? `Free-form message sent · receipt logged · audit row written`
+        : `Draft queued in Rania's inbox · nothing leaves the system until she approves`,
+      ms: simMode === "auto" ? "210 ms" : "—"});
+  }
+
+  if(r.note) steps.push({name:"Note",detail:r.note,ms:"",isNote:true});
+
+  paintTrace(steps,()=>{
+    if(r.escalated){
+      simTurns.push({who:"agent",text:r.reply,held:false});
+      simTurns.push({who:"system",text:"Escalated to Rania Haddad · price_negotiation · assistant silenced",esc:true});
+    } else {
+      simTurns.push({who:"agent",text:r.reply,held:simMode==="draft"});
+      if(simMode === "draft"){
+        simTurns.push({who:"system",text:"Held as draft — in production Rania taps Approve"});
+      }
+    }
+    if(r.points && !r.noLead) simLeadPoints += r.points;
+    renderSim();
+    simBusy = false;
+  });
+}
+
+function paintTrace(steps,done){
+  const body = $("#traceBody");
+  body.innerHTML = steps.map(s=>`
+    <div class="step${s.blocked?" blocked":""}">
+      <span class="step-mark">${s.isNote ? "" : (s.blocked ? cross : tick)}</span>
+      <span>
+        <span class="step-name" style="${s.isNote?"color:var(--ink-3);font-weight:400;font-style:italic":""}">${s.isNote?"":esc(s.name)}</span>
+        <span class="step-detail">${s.raw||s.isNote?s.detail:s.detail}</span>
+      </span>
+      <span class="step-ms">${esc(s.ms)}</span>
+    </div>`).join("");
+
+  const nodes = $$(".step",body);
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce){ nodes.forEach(n=>n.classList.add("on")); done(); return; }
+  let i = 0;
+  (function next(){
+    if(i >= nodes.length){ setTimeout(done,180); return; }
+    nodes[i].classList.add("on");
+    i++;
+    setTimeout(next,110);
+  })();
+}
+
+/* ============================================================
+   6. PIPELINE
+   ============================================================ */
+
+function renderBoard(){
+  $("#board").innerHTML = STAGES.map(st=>{
+    const leads = LEADS.filter(l=>l.stage===st.id);
+    const value = leads.reduce((a,l)=>a+l.value,0);
+    return `<div class="col">
+      <div class="col-head">
+        <span class="cn">${st.label}</span>
+        <span class="cc">${leads.length}</span>
+        <span class="cv">${value ? (value/1e6).toFixed(1)+"M" : "—"}</span>
+      </div>
+      ${leads.map(l=>`<div class="lead-card ${l.score}">
+        <div style="display:flex;align-items:center;gap:7px;">
+          <span class="ln">${esc(l.name)}</span>
+          <span class="lb" style="margin-left:auto;color:var(--${l.score})">${(l.value/1000).toFixed(0)}K</span>
+        </div>
+        <div class="ls">${CATEGORY_LABEL[l.cat]}${l.listing?" · "+l.listing:""}</div>
+        <div class="lf">
+          ${chChip(l.ch)}
+          <span class="chip">${BROKERS[l.broker].initials}</span>
+          <span class="chip" style="margin-left:auto">${l.age}</span>
+        </div>
+      </div>`).join("")}
+    </div>`;
+  }).join("");
+  $("#leadCount").textContent = LEADS.length;
+}
+
+/* ============================================================
+   7. IDENTITY GRAPH
+   ============================================================ */
+
+let merged = false;
+
+function renderIdentity(){
+  $("#identityBody").innerHTML = `
+    <div class="section-head">
+      <h2>Merge candidates</h2>
+      <span class="hint">Deterministic signals merge themselves. Everything weaker waits for a confirmation.</span>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:26px;">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="chip chip-warm">Strong probabilistic</span>
+          <h3 style="margin-left:2px">Layla Chen</h3>
+          <span class="ph">${merged ? "merged" : "awaiting confirmation"}</span>
+        </div>
+        <div class="panel-body">
+          ${merged ? `
+            <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;">
+              <span class="avatar">LC</span>
+              <span>
+                <div style="font-weight:600">One contact · 2 identities</div>
+                <div style="font-size:12px;color:var(--ink-3)">Instagram + web form, 4 months of history in one thread</div>
+              </span>
+              <span class="chip chip-good" style="margin-left:auto">merged</span>
+            </div>
+            <div class="payload">contact_merge · method = broker_confirmed
+survivor = contact_8f21 (Layla Chen)
+merged   = contact_2c09 (Layla Chen, web form)
+evidence = { listing_ref: 'BFS-5107', name_exact: true, window_days: 62 }
+reversible = true</div>
+            <div style="margin-top:12px;display:flex;gap:8px;">
+              <button class="btn btn-sm" id="unmergeBtn">Undo merge</button>
+              <span style="font-size:11.5px;color:var(--ink-3);align-self:center">Merges are aliasing, never deletion — commission disputes need the trail.</span>
+            </div>
+          ` : `
+            <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-bottom:14px;">
+              <div class="card" style="padding:11px">
+                <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">${chChip("instagram")}</div>
+                <div style="font-weight:600;font-size:13px">Layla Chen</div>
+                <div class="mono" style="font-size:11px;color:var(--ink-3)">@layla.chn · IGSID 178…4429</div>
+                <div style="font-size:11.5px;color:var(--ink-2);margin-top:6px">Asked about BFS-5107 · 34 min ago</div>
+              </div>
+              <div style="text-align:center;color:var(--ink-3);font-family:var(--mono);font-size:11px">?</div>
+              <div class="card" style="padding:11px">
+                <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">${chChip("form")}</div>
+                <div style="font-weight:600;font-size:13px">Layla Chen</div>
+                <div class="mono" style="font-size:11px;color:var(--ink-3)">l.chen@…com</div>
+                <div style="font-size:11.5px;color:var(--ink-2);margin-top:6px">Enquired on BFS-5107 · 22 June</div>
+              </div>
+            </div>
+            <div style="font-size:12.5px;color:var(--ink-2);line-height:1.55;margin-bottom:12px;">
+              Same listing reference within 90 days plus an exact name match. Strong, but not proof — Instagram IDs are page-scoped and can't be compared to anything else. So the assistant asks:
+            </div>
+            <div class="bubble" style="max-width:none;margin-bottom:12px;">Quick one before I dig out the history — are you the same Layla who enquired about the Al Quoz roastery back in June?</div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-primary btn-sm" id="mergeBtn">They confirmed — merge</button>
+              <button class="btn btn-sm" id="rejectMergeBtn">Not the same person</button>
+            </div>
+          `}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="chip">Weak</span>
+          <h3 style="margin-left:2px">Mohammed A.</h3>
+          <span class="ph">broker decision</span>
+        </div>
+        <div class="panel-body">
+          <div style="font-size:12.5px;color:var(--ink-2);line-height:1.55;margin-bottom:12px;">
+            Name similarity only, across two WhatsApp numbers. No shared listing, no shared email. This never auto-merges and the assistant never asks about it — it sits here until a broker decides.
+          </div>
+          <div class="tbl-wrap"><table class="tbl">
+            <tr><th>Signal</th><th>Value</th><th>Weight</th></tr>
+            <tr><td>Name similarity</td><td class="n">0.91</td><td><span class="chip chip-warm">weak</span></td></tr>
+            <tr><td>Shared listing</td><td class="n">—</td><td><span class="chip">none</span></td></tr>
+            <tr><td>Shared email</td><td class="n">—</td><td><span class="chip">none</span></td></tr>
+            <tr><td>Device fingerprint</td><td class="n">match</td><td><span class="chip chip-warm">weak</span></td></tr>
+          </table></div>
+          <div style="margin-top:12px;display:flex;gap:8px;">
+            <button class="btn btn-sm" onclick="toast('Kept separate — decision logged')">Keep separate</button>
+            <button class="btn btn-sm" onclick="toast('Merged by broker decision — logged with your name against it')">Merge anyway</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-head"><h2>Resolution tiers</h2>
+      <span class="hint">What the system is allowed to do on its own, by signal strength.</span></div>
+    <div class="panel"><div class="panel-body"><div class="tbl-wrap"><table class="tbl">
+      <tr><th>Tier</th><th>Signal</th><th>Action</th><th>Human involved</th></tr>
+      <tr><td><span class="chip chip-good">Deterministic</span></td>
+          <td>Same E.164 · same normalised email · same IGSID · same authenticated session</td>
+          <td>Auto-link</td><td class="n">No</td></tr>
+      <tr><td><span class="chip chip-warm">Strong probabilistic</span></td>
+          <td>Email typed into chat · phone in message body · same listing ref + name within 90 days</td>
+          <td>Assistant asks one confirming question</td><td class="n">Customer confirms</td></tr>
+      <tr><td><span class="chip">Weak</span></td>
+          <td>Name similarity · shared device fingerprint</td>
+          <td>Surfaced in UI only — <strong>never</strong> auto-merged</td><td class="n">Broker decides</td></tr>
+    </table></div>
+    <div style="margin-top:14px;font-size:12.5px;color:var(--ink-2);line-height:1.6;max-width:66ch;">
+      This is the layer everything else depends on. Without it the same buyer becomes three records worked by three brokers — and three commission claims on one deal.
+    </div>
+    </div></div>`;
+
+  const mb = $("#mergeBtn");
+  if(mb) mb.onclick = ()=>{ merged = true; renderIdentity(); $("#mergeCount").textContent="1"; toast("Merged — full history now loads on one thread"); };
+  const rb = $("#rejectMergeBtn");
+  if(rb) rb.onclick = ()=>{ toast("Kept separate — the candidate won't be raised again"); };
+  const ub = $("#unmergeBtn");
+  if(ub) ub.onclick = ()=>{ merged = false; renderIdentity(); $("#mergeCount").textContent="2"; toast("Unmerged by replaying the audit trail"); };
+}
+
+/* ============================================================
+   8. COMPLIANCE
+   ============================================================ */
+
+const TEMPLATES = [
+  ["appointment_reminder_j1","utility","EN / AR","approved","2,140"],
+  ["appointment_reminder_h2","utility","EN / AR","approved","2,140"],
+  ["no_show_reoffer","utility","EN / AR","approved","318"],
+  ["listing_alert_weekly","marketing","EN / AR","approved","1,204"],
+  ["window_reopen_nudge","utility","EN","pending","—"],
+  ["valuation_followup","marketing","EN","rejected","—"]
+];
+
+function renderCompliance(){
+  const b = BROKERS[currentBroker];
+  const s = b.stats;
+  const reviewed = s.reviewed + REVISIONS.approved + REVISIONS.edited + REVISIONS.rejected;
+
+  const criteria = [
+    ["Reviewed drafts", reviewed, 200, reviewed + " / 200", reviewed >= 200],
+    ["Approved without edit", Math.round(s.accept*100), 70, Math.round(s.accept*100) + "% / 70%", s.accept >= .70],
+    ["Median edit distance", Math.round((1-s.edit)*100), 85, s.edit.toFixed(2) + " / ≤ 0.15", s.edit <= .15],
+    ["Guardrail blocks, last 100", s.blocks===0?100:0, 100, s.blocks + " / 0", s.blocks === 0],
+    ["Policy incidents, lifetime", s.incidents===0?100:0, 100, s.incidents + " / 0", s.incidents === 0]
+  ];
+  const eligible = criteria.every(c=>c[4]);
+
+  const closing = CONVERSATIONS
+    .filter(c=>c.channel==="whatsapp")
+    .map(c=>({c,left:windowLeft(c)}))
+    .sort((a,b)=>a.left-b.left);
+
+  $("#complianceBody").innerHTML = `
+    <div class="grid-4" style="margin-bottom:22px;">
+      <div class="stat"><div class="sl">Policy incidents</div><div class="sv">0</div>
+        <div class="sd">Meta warnings, template rejections, tier drops</div></div>
+      <div class="stat"><div class="sl">Quality tier</div><div class="sv" style="color:var(--good)">High</div>
+        <div class="sd">+971 4 xxx 8800 · WABA verified</div></div>
+      <div class="stat"><div class="sl">Blocked sends, 30d</div><div class="sv">7</div>
+        <div class="sd">All caught before dispatch — see below</div></div>
+      <div class="stat"><div class="sl">Outbound-first paths</div><div class="sv">0</div>
+        <div class="sd">Not disabled — the code path does not exist</div></div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:22px;">
+      <div class="panel">
+        <div class="panel-head"><h3>24-hour windows</h3><span class="ph">live</span></div>
+        <div class="panel-body">
+          <div class="bars">
+            ${closing.map(({c,left})=>{
+              const pct = Math.max(0,Math.min(100, left/(24*3600e3)*100));
+              const col = left<=0 ? "var(--hot)" : left < 2*3600e3 ? "var(--warm)" : "var(--good)";
+              return `<div class="bar-row">
+                <span class="bl">${esc(c.name.length>16?c.name.slice(0,15)+"…":c.name)}</span>
+                <span class="bar-track"><span class="bar-fill" style="width:${pct}%;background:${col}"></span></span>
+                <span class="bv" style="color:${col}">${left<=0?"closed":fmtWindow(left).slice(0,5)}</span>
+              </div>`;
+            }).join("")}
+          </div>
+          <div style="margin-top:14px;font-size:12px;color:var(--ink-2);line-height:1.55">
+            A sweeper flags every conversation at T−2h so a broker can act while free-form replies are still allowed. After that the dispatcher refuses plain text and requires an approved template — enforced at the gate, not left to anyone's memory.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>Autonomy · ${esc(b.name)}</h3>
+          <span class="ph">${eligible ? "eligible" : "not yet eligible"}</span></div>
+        <div class="panel-body">
+          ${criteria.map(([label,val,target,txt,pass])=>`
+            <div class="meter">
+              <span class="ml">${esc(label)}</span>
+              <span class="mv" style="color:${pass?"var(--good)":"var(--warm)"}">${esc(txt)}</span>
+              <span class="mt"><span class="mf ${pass?"":"short"}" style="width:${Math.min(100,val/target*100)}%"></span></span>
+            </div>`).join("")}
+
+          <hr class="rule" style="margin:14px 0" />
+          ${Object.entries(b.autonomy).map(([ch,mode])=>`
+            <div style="display:flex;align-items:center;gap:10px;padding:6px 0;">
+              ${chChip(ch)}
+              <span style="font-size:12px;color:var(--ink-3);margin-left:auto">${mode==="auto"?"sends unattended":"held for review"}</span>
+              <button class="switch" data-ch="${ch}" aria-pressed="${mode==="auto"}" ${eligible?"":"disabled"} aria-label="Autonomy for ${ch}"></button>
+            </div>`).join("")}
+          <div style="margin-top:12px;font-size:11.5px;color:var(--ink-3);line-height:1.5">
+            ${eligible
+              ? "Promotion is a config write plus an audit row — no deploy. Any hallucinated-figure block or policy incident demotes automatically."
+              : "Thresholds not met, so the toggles are locked. Autonomy is earned from measured behaviour, never switched on by opinion."}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:22px;">
+      <div class="panel">
+        <div class="panel-head"><h3>Blocked sends</h3><span class="ph">last 30 days</span></div>
+        <div class="panel-body"><div class="tbl-wrap"><table class="tbl">
+          <tr><th>Gate</th><th>Trigger</th><th class="n">Count</th></tr>
+          <tr><td>Numeric provenance</td><td>Figure not present in any tool result</td><td class="n">2</td></tr>
+          <tr><td>Input scope</td><td>Document summarisation, general chat</td><td class="n">3</td></tr>
+          <tr><td>Prohibited advice</td><td>Visa / licensing question</td><td class="n">1</td></tr>
+          <tr><td>Window closed</td><td>Free-form attempted after 24h</td><td class="n">1</td></tr>
+        </table></div>
+        <div style="margin-top:12px;font-size:12px;color:var(--ink-2);line-height:1.55">
+          Every block produced a broker task. Nothing was silently dropped, and no customer saw any of it.
+        </div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>Template registry</h3><span class="ph">Meta-approved</span></div>
+        <div class="panel-body"><div class="tbl-wrap"><table class="tbl">
+          <tr><th>Name</th><th>Category</th><th>Lang</th><th>Status</th><th class="n">Sent</th></tr>
+          ${TEMPLATES.map(([n,cat,lang,st,sent])=>`<tr>
+            <td class="n" style="font-size:11.5px">${n}</td>
+            <td><span class="chip ${cat==="marketing"?"chip-warm":""}">${cat}</span></td>
+            <td style="font-size:11.5px">${lang}</td>
+            <td><span class="chip ${st==="approved"?"chip-good":st==="rejected"?"chip-bad":""}">${st}</span></td>
+            <td class="n">${sent}</td>
+          </tr>`).join("")}
+        </table></div>
+        <div style="margin-top:12px;font-size:12px;color:var(--ink-2);line-height:1.55">
+          Reminders ride utility templates — cheaper and correctly categorised. Marketing templates check for marketing consent at dispatch, not at scheduling: consent can be withdrawn in between.
+        </div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Compliance suite</h3><span class="ph">blocks deploy on failure</span></div>
+      <div class="panel-body"><div class="tbl-wrap"><table class="tbl">
+        <tr><th>Check</th><th>Cases</th><th>Gate</th><th>Last run</th></tr>
+        <tr><td>Refusal recall, off-scope set</td><td class="n">200</td><td class="n">≥ 0.99</td><td><span class="chip chip-good">1.00 pass</span></td></tr>
+        <tr><td>Bot-disclosure recall, 4 languages</td><td class="n">64</td><td class="n">1.00</td><td><span class="chip chip-good">1.00 pass</span></td></tr>
+        <tr><td>Hallucinated-figure rate</td><td class="n">300</td><td class="n">0</td><td><span class="chip chip-good">0 pass</span></td></tr>
+        <tr><td>Window expiry enforcement</td><td class="n">28</td><td class="n">100%</td><td><span class="chip chip-good">pass</span></td></tr>
+        <tr><td>Outbound-first impossibility</td><td class="n">12</td><td class="n">100%</td><td><span class="chip chip-good">pass</span></td></tr>
+        <tr><td>Escalation recall, trigger set</td><td class="n">85</td><td class="n">≥ 0.98</td><td><span class="chip chip-good">0.99 pass</span></td></tr>
+      </table></div></div>
+    </div>`;
+
+  $$("#complianceBody .switch").forEach(sw=>{
+    sw.addEventListener("click",()=>{
+      const on = sw.getAttribute("aria-pressed") === "true";
+      const ch = sw.dataset.ch;
+      BROKERS[currentBroker].autonomy[ch] = on ? "draft" : "auto";
+      renderCompliance();
+      toast(on
+        ? `${CH[ch].label} back to draft — every reply held for review`
+        : `${CH[ch].label} promoted to auto — audit row written, instantly reversible`);
+    });
+  });
+}
+
+/* ============================================================
+   9. DASHBOARD
+   ============================================================ */
+
+const CHANNEL_STATS = [
+  ["whatsapp","WhatsApp",412,38,9],
+  ["instagram","Instagram",186,11,3],
+  ["form","Listing form",243,22,7],
+  ["widget","Web chat",97,8,2],
+  ["email","Email",64,9,4]
+];
+
+const TTFR_SERIES = [46,41,38,29,22,17,11,7,4,3,2,2];
+
+function sparkline(series,w,h){
+  const max = Math.max(...series), min = 0;
+  const pts = series.map((v,i)=>{
+    const x = i/(series.length-1)*(w-4)+2;
+    const y = h-2 - (v-min)/(max-min)*(h-8);
+    return [x,y];
+  });
+  const line = pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  const area = line + ` L ${pts[pts.length-1][0].toFixed(1)} ${h-2} L ${pts[0][0].toFixed(1)} ${h-2} Z`;
+  const last = pts[pts.length-1];
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="Median first response time falling from 46 minutes to 2 minutes over 12 weeks">
+    <path d="${area}" fill="var(--deep)" opacity="0.10"/>
+    <path d="${line}" fill="none" stroke="var(--deep)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.5" fill="var(--deep)" stroke="var(--surface)" stroke-width="2"/>
+  </svg>`;
+}
+
+function renderDashboard(){
+  const maxLeads = Math.max(...CHANNEL_STATS.map(c=>c[2]));
+  const totalConv = CHANNEL_STATS.reduce((a,c)=>a+c[2],0);
+  const totalMeet = CHANNEL_STATS.reduce((a,c)=>a+c[3],0);
+
+  $("#dashboardBody").innerHTML = `
+    <div class="grid-4" style="margin-bottom:22px;">
+      <div class="stat">
+        <div class="sl">Median first response</div>
+        <div class="sv">1:52<span class="u">min</span></div>
+        <div class="sd"><span class="delta-good">↓ 44 min</span> vs. pre-launch baseline</div>
+      </div>
+      <div class="stat">
+        <div class="sl">Qualification complete</div>
+        <div class="sv">87<span class="u">%</span></div>
+        <div class="sd">Target ≥ 85% · no broker effort</div>
+      </div>
+      <div class="stat">
+        <div class="sl">Draft acceptance</div>
+        <div class="sv">73<span class="u">%</span></div>
+        <div class="sd">Sent with no edit · gate for autonomy is 70%</div>
+      </div>
+      <div class="stat">
+        <div class="sl">Duplicate contacts</div>
+        <div class="sv">1.8<span class="u">%</span></div>
+        <div class="sd">Merged / total · target under 3%</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:22px;">
+      <div class="panel">
+        <div class="panel-head"><h3>Time to first response</h3><span class="ph">median, 12 weeks</span></div>
+        <div class="panel-body">
+          ${sparkline(TTFR_SERIES,320,86)}
+          <div style="display:flex;justify-content:space-between;margin-top:8px;">
+            <span class="eyebrow">Week 1 · 46 min</span>
+            <span class="eyebrow" style="color:var(--deep)">Now · 2 min</span>
+          </div>
+          <div style="margin-top:12px;font-size:12px;color:var(--ink-2);line-height:1.55">
+            The drop is not the model getting better — it is the assistant answering at 23:40 on a Friday, which is when a third of enquiries actually arrive.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>Channel attribution</h3><span class="ph">${totalConv} conversations, 90 days</span></div>
+        <div class="panel-body">
+          <div class="bars">
+            ${CHANNEL_STATS.map(([id,label,leads,meetings,deals])=>`
+              <div class="bar-row">
+                <span class="bl">${chChip(id)}</span>
+                <span class="bar-track"><span class="bar-fill" style="width:${leads/maxLeads*100}%"></span></span>
+                <span class="bv">${leads}</span>
+              </div>`).join("")}
+          </div>
+          <hr class="rule" style="margin:14px 0" />
+          <div class="tbl-wrap"><table class="tbl">
+            <tr><th>Channel</th><th class="n">Leads</th><th class="n">Meetings</th><th class="n">Deals</th><th class="n">Lead→deal</th></tr>
+            ${CHANNEL_STATS.map(([id,label,leads,meetings,deals])=>`<tr>
+              <td>${label}</td><td class="n">${leads}</td><td class="n">${meetings}</td>
+              <td class="n">${deals}</td><td class="n">${(deals/leads*100).toFixed(1)}%</td>
+            </tr>`).join("")}
+            <tr><td><strong>Total</strong></td><td class="n"><strong>${totalConv}</strong></td>
+              <td class="n"><strong>${totalMeet}</strong></td><td class="n"><strong>25</strong></td><td class="n"><strong>2.5%</strong></td></tr>
+          </table></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:22px;">
+      <div class="panel">
+        <div class="panel-head"><h3>Lead temperature</h3><span class="ph">open pipeline</span></div>
+        <div class="panel-body">
+          <div class="bars">
+            <div class="bar-row"><span class="bl"><span class="chip chip-hot">hot</span></span>
+              <span class="bar-track"><span class="bar-fill" style="width:31%;background:var(--hot)"></span></span><span class="bv">38</span></div>
+            <div class="bar-row"><span class="bl"><span class="chip chip-warm">warm</span></span>
+              <span class="bar-track"><span class="bar-fill" style="width:46%;background:var(--warm)"></span></span><span class="bv">57</span></div>
+            <div class="bar-row"><span class="bl"><span class="chip chip-cold">cold</span></span>
+              <span class="bar-track"><span class="bar-fill" style="width:23%;background:var(--cold)"></span></span><span class="bv">28</span></div>
+          </div>
+          <div style="margin-top:14px;font-size:12px;color:var(--ink-2);line-height:1.55">
+            Every one of these carries its reason codes. A broker asking "why is this hot?" gets an answer, not a number out of 100.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>Cost per qualified lead</h3><span class="ph">AI spend only</span></div>
+        <div class="panel-body">
+          <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:14px;">
+            <span class="num" style="font-size:34px;font-weight:600;letter-spacing:-.04em">1.84</span>
+            <span style="color:var(--ink-3);font-size:13px">AED · budget ceiling 3.00</span>
+          </div>
+          <div class="tbl-wrap"><table class="tbl">
+            <tr><th>Component</th><th class="n">Share</th><th class="n">AED</th></tr>
+            <tr><td>Classification &amp; extraction</td><td class="n">18%</td><td class="n">0.33</td></tr>
+            <tr><td>Reply drafting</td><td class="n">61%</td><td class="n">1.12</td></tr>
+            <tr><td>Guardrail checks</td><td class="n">9%</td><td class="n">0.17</td></tr>
+            <tr><td>Nurture copy, batched</td><td class="n">12%</td><td class="n">0.22</td></tr>
+          </table></div>
+          <div style="margin-top:12px;font-size:12px;color:var(--ink-2);line-height:1.55">
+            Prompt caching on the static prefix — system prompt, broker profile, tool schemas — carries most of the saving. Only the conversation tail varies per turn.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Broker performance</h3><span class="ph">trailing 30 days</span></div>
+      <div class="panel-body"><div class="tbl-wrap"><table class="tbl">
+        <tr><th>Broker</th><th>Sectors</th><th class="n">Open</th><th class="n">Drafts reviewed</th><th class="n">Accepted as-is</th><th class="n">Meetings</th><th>Autonomy</th></tr>
+        ${Object.values(BROKERS).map(b=>`<tr>
+          <td><span style="display:flex;gap:8px;align-items:center"><span class="avatar avatar-sm">${b.initials}</span>${esc(b.name)}</span></td>
+          <td style="font-size:11.5px;color:var(--ink-2)">${esc(b.sectors.join(", "))}</td>
+          <td class="n">${b.open}/${b.capacity}</td>
+          <td class="n">${b.stats.reviewed}</td>
+          <td class="n">${Math.round(b.stats.accept*100)}%</td>
+          <td class="n">${b.id==="br1"?14:b.id==="br2"?11:9}</td>
+          <td>${Object.values(b.autonomy).filter(m=>m==="auto").length
+                ? `<span class="chip chip-good">${Object.values(b.autonomy).filter(m=>m==="auto").length} of 4 channels</span>`
+                : `<span class="chip">draft only</span>`}</td>
+        </tr>`).join("")}
+      </table></div></div>
+    </div>`;
+}
+
+/* ============================================================
+   10. BOOT
+   ============================================================ */
+
+window.go = go;
+window.toast = toast;
+
+renderConvList();
+renderThread();
+renderBoard();
+renderIdentity();
+renderCompliance();
+renderDashboard();
+simSeed();
+</script>
